@@ -152,7 +152,7 @@ Tres capas. Los componentes solo usan la semántica.
 ## Rendimiento y accesibilidad
 
 - **Imágenes:** los originales del repo también están en WebP (máximo 1600 px de ancho): pasaron de 4,9 MB a 0,86 MB; los dos PNG del Figma pesaban 2,5 MB y 1,9 MB. En el build, `astro:assets` genera WebP en varios anchos (`srcset`) con calidad 70, dimensiones fijas (sin saltos de layout) y carga diferida en todo menos la foto del hero, que es el LCP, carga con prioridad y nunca se anima.
-- **Tipografía Bolívar** alojada en el propio sitio, en woff2 con subset latino (~19 KB por peso), solo 3 pesos, `font-display: swap` y preload. Los archivos son de la marca y **no se publican en este repositorio** (ver [`public/fonts/README.md`](public/fonts/README.md)); sin ellos, la página usa la fuente del sistema.
+- **Tipografía Bolívar** alojada en el propio sitio, en woff2 con solo los caracteres del español (~9 KB por peso), 3 pesos, `font-display: swap` y preload. Los archivos son de la marca y **no se publican en este repositorio**: en el despliegue llegan como variables de build privadas de Coolify (ver [`public/fonts/README.md`](public/fonts/README.md)). Sin ellos, la página usa la fuente del sistema.
 - **Iconos** en SVG en línea, sin fuente de iconos.
 - **JavaScript** solo para carrusel, formulario, medición y, en B, motion.
 - **Teclado:** el acordeón usa `<details>/<summary>` y el drawer usa `<dialog>` nativo (foco atrapado, Escape y retorno del foco). Hay enlace «Saltar al contenido» y foco visible también sobre fondos oscuros.
@@ -164,37 +164,45 @@ Tres capas. Los componentes solo usan la semántica.
 - **Etiquetas:** `title`, `description`, `canonical`, `robots`, `lang="es-CO"`, `theme-color`, favicon (SVG y PNG) y `apple-touch-icon`.
 - **Open Graph y X/Twitter:** título, descripción, URL, `es_CO` e imagen de 1200 × 630 por versión (`public/og/og-a.jpg` y `og-b.jpg`, con el texto de cada hero), para que el enlace se vea bien al compartirlo por WhatsApp o redes.
 - **Datos estructurados (JSON-LD):** `InsuranceAgency`, `WebPage` con su miga de pan y `FAQPage` con las preguntas frecuentes.
-- **`robots.txt` y `sitemap.xml`** generados con la URL del sitio. El sitemap solo incluye A.
-- **B:** `noindex, follow` y `canonical` hacia A, para no competir con A en buscadores durante el experimento.
+- **A y B llevan `noindex, follow`.** Es un sitio de prueba técnica con una marca ficticia y no debe aparecer en buscadores. Cada versión tiene su propio `canonical`.
+- **`robots.txt` permite el rastreo a propósito:** así los buscadores pueden leer el `noindex`. Si se bloqueara ahí, podrían listar la URL sin ver la etiqueta. No hay sitemap, porque nada se indexa.
+- **En producción** se quitaría el `noindex` de A, y B llevaría `noindex` con `canonical` hacia A durante el experimento, para que las dos versiones no compitan en Google.
 - **URL del sitio:** todas las URLs absolutas salen de la variable de entorno `SITE_URL` (en Coolify, la URL pública). Sin ella se usa `http://localhost:4321`.
 
 ### Lighthouse mobile
 
-Lighthouse 13.7 en modo mobile (pantalla de 412 × 823 y red 4G lenta simulada), sobre el build de producción servido en local, el 7 de diciembre de 2026. Los reportes completos están en [`docs/lighthouse/`](docs/lighthouse).
+Lighthouse 13.7 en modo mobile (pantalla de 412 × 823 y red 4G lenta simulada) sobre las URLs publicadas, el 8 de diciembre de 2026. Los reportes completos están en [`docs/lighthouse/`](docs/lighthouse).
 
-| Métrica | A (`/`) | B (`/b/`) |
+| Métrica | A · [rumboa.mahebo.com](https://rumboa.mahebo.com) | B · [rumboa.mahebo.com/b/](https://rumboa.mahebo.com/b/) |
 | --- | --- | --- |
-| Rendimiento | **99** | **99** |
+| Rendimiento | **100** | **100** |
 | Accesibilidad | **100** | **100** |
 | Buenas prácticas | **100** | **100** |
-| SEO | **100** | 66 * |
-| First Contentful Paint | 0,8 s | 0,8 s |
-| Largest Contentful Paint | 2,0 s | 2,0 s |
-| Total Blocking Time | 0 ms | 0 ms |
+| SEO | 69 * | 69 * |
+| First Contentful Paint | 0,9 s | 1,0 s |
+| Largest Contentful Paint | 1,2 s | 1,3 s |
+| Total Blocking Time | 0 ms | 10 ms |
 | Cumulative Layout Shift | 0 | 0 |
-| Speed Index | 0,8 s | 0,8 s |
-| Peso total de la página | 339 KB | 341 KB |
-| Peso de imágenes | 261 KB | 261 KB |
+| Speed Index | 2,0 s | 1,8 s |
+| Peso total de la página | 309 KB | 312 KB |
 
-\* B baja en SEO solo por la auditoría «la página no se puede indexar»: es intencional. B lleva `noindex` y `canonical` hacia A, para que el buscador no indexe dos versiones de la misma página durante el experimento. Todas las demás auditorías de SEO pasan.
+\* SEO baja solo por la auditoría «la página no se puede indexar», que es intencional: las dos versiones llevan `noindex` porque es un sitio de prueba (ver [SEO y redes](#seo-y-redes)). Todas las demás auditorías de SEO pasan.
 
-El motion de B no penaliza el rendimiento: la foto del hero, que es el LCP, nunca se anima, y todo el motion es CSS con un script pequeño que no bloquea el hilo principal (TBT de 0 ms). Frente a la incidencia 3 de la landing publicada (más de 4 s de carga), las dos versiones pintan el contenido principal en 2,0 s con red móvil simulada y pesan unos 340 KB en total.
+- **El motion de B no penaliza el rendimiento.** La foto del hero (el LCP) nunca se anima, las palabras de los títulos vienen partidas desde el HTML para no mover el layout (CLS 0) y el script de motion no bloquea el hilo principal.
+- **Incidencia 3 de la landing publicada (más de 4 s de carga):** las dos versiones muestran el contenido principal en 1,2–1,3 s con red móvil simulada y pesan unos 310 KB en total, con imágenes WebP, fuentes de ~9 KB, compresión gzip y caché de un año para los archivos estáticos.
 
 | A | B |
 | --- | --- |
-| ![Lighthouse mobile de A](docs/lighthouse/lighthouse-mobile-a.png) | ![Lighthouse mobile de B](docs/lighthouse/lighthouse-mobile-b.png) |
+| ![Lighthouse mobile de A](docs/lighthouse/lighthouse-mobile-publico-a.png) | ![Lighthouse mobile de B](docs/lighthouse/lighthouse-mobile-publico-b.png) |
 
-Para repetir la medición: `pnpm build && pnpm preview`, y en otra terminal `npx lighthouse http://localhost:4321/ --form-factor=mobile --view` (y lo mismo con `/b/`). Al desplegar conviene repetirla sobre la URL pública, porque el servidor real (compresión y caché) cambia los tiempos.
+Para repetir la medición: `npx lighthouse https://rumboa.mahebo.com/ --form-factor=mobile --view` (y lo mismo con `/b/`), o desde Chrome en una ventana de incógnito: DevTools → Lighthouse → Mobile. No conviene medir el servidor de desarrollo (`pnpm dev`): no minifica ni optimiza imágenes y da números mucho peores.
+
+## Despliegue
+
+- **Código:** [github.com/Maurohebo/Rumboa](https://github.com/Maurohebo/Rumboa), rama `main`.
+- **Sitio:** [rumboa.mahebo.com](https://rumboa.mahebo.com) (A) y [rumboa.mahebo.com/b/](https://rumboa.mahebo.com/b/) (B), en Coolify.
+- **Build:** `Dockerfile` en dos etapas: compila con Node 22 y pnpm, y sirve el resultado estático con nginx (`nginx.conf`: gzip, caché larga en `/_astro/` y `/fonts/`, HTML sin caché).
+- **Variables de build en Coolify:** `SITE_URL` (URL pública) y `FONT_BOLIVAR_400_B64`, `FONT_BOLIVAR_700_B64`, `FONT_BOLIVAR_800_B64` (la tipografía en base64; `scripts/fonts.mjs` la escribe en `public/fonts` antes de compilar).
 
 ### Decisiones a revisar antes de producción
 
