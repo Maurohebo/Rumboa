@@ -24,6 +24,7 @@ Material que entregó Seguros Bolívar, en [`docs/prueba/`](docs/prueba):
 | [Brief variante B](docs/prueba/brief_variante_B.md) | Hipótesis y cambios de la variante B |
 | [Objetivo del experimento](docs/prueba/objetivo_experimento.md) | Meta de negocio y público, base de la medición |
 | [Textos de la landing](docs/prueba/textos_landing.md) | Copys por sección, incluidas las respuestas de las FAQ |
+| [Landing publicada](docs/landing-publicada/) | Versión que entregaron con las 3 incidencias reportadas (datos ficticios) |
 
 ## A quién le habla la landing
 
