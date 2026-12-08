@@ -1,7 +1,12 @@
 import type { APIRoute } from "astro";
 
-/** robots.txt: permite todo y apunta al sitemap. B se excluye con noindex en su página. */
-export const GET: APIRoute = ({ site }) =>
-  new Response(`User-agent: *\nAllow: /\n\nSitemap: ${new URL("/sitemap.xml", site)}\n`, {
+/**
+ * robots.txt: se permite el rastreo para que los buscadores puedan leer el
+ * `noindex` de cada página (si se bloqueara aquí, no lo verían y podrían
+ * listar la URL sin contenido). No hay sitemap: es un sitio de prueba y
+ * ninguna versión debe aparecer en resultados.
+ */
+export const GET: APIRoute = () =>
+  new Response("User-agent: *\nAllow: /\n", {
     headers: { "Content-Type": "text/plain; charset=utf-8" },
   });
