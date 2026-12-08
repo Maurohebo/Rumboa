@@ -7,3 +7,20 @@ dist/
 # Tipografía Bolívar: recurso de la marca, no se publica en el repo.
 # Ver public/fonts/README.md para agregarla en local o en el despliegue.
 public/fonts/*.woff2
+
+# Presentación de la prueba (PPTX, PDF, GIF con datos personales, borradores
+# y scripts de apoyo): se entrega por correo, no se publica en el repo.
+docs/presentacion/
+*.pptx
+*.ppsx
+*.key
+~$*
+
+# Fuentes originales de la marca en cualquier formato.
+*.otf
+*.ttf
+
+# Variables locales y archivos del sistema.
+.env.*
+!.env.example
+*.log
