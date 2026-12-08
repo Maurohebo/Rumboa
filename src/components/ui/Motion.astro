@@ -344,30 +344,8 @@
   const on = root.dataset.motion === "true";
   const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
-  // Palabras: se parten siempre (sin motion el texto se ve igual). Un
-  // elemento dentro del título (p. ej. el precio destacado) entra como una
-  // sola «palabra» y conserva su marcado.
-  document.querySelectorAll<HTMLElement>("[data-words]").forEach((el) => {
-    el.setAttribute("aria-label", (el.textContent ?? "").replace(/\s+/g, " ").trim());
-    const units: (string | Element)[] = [];
-    [...el.childNodes].forEach((node) => {
-      if (node.nodeType === Node.TEXT_NODE) units.push(...(node.textContent ?? "").split(/\s+/).filter(Boolean));
-      else if (node instanceof Element) units.push(node);
-    });
-    el.textContent = "";
-    units.forEach((unit, i) => {
-      const box = document.createElement("span");
-      box.className = "mw";
-      box.setAttribute("aria-hidden", "true");
-      box.style.setProperty("--w", String(i));
-      const inner = document.createElement("i");
-      if (typeof unit === "string") inner.textContent = unit;
-      else inner.append(unit);
-      box.append(inner);
-      el.append(box);
-      if (i < units.length - 1) el.append(" ");
-    });
-  });
+  // Las palabras de los títulos ya vienen partidas desde el HTML (Words.astro):
+  // el script no cambia el texto, así que no provoca saltos de layout.
 
   // Índice de cada bloque del formulario para la cascada al abrir el drawer.
   document.querySelectorAll<HTMLElement>("[data-lead-form]").forEach((form) => {

@@ -18,6 +18,7 @@
 import { Image } from "astro:assets";
 import CtaButton from "./CtaButton.astro";
 import { reveal, words } from "@/lib/motion";
+import Words from "@/components/ui/Words.astro";
 import type { HeroContent } from "@/content/types";
 
 interface Props {
@@ -34,8 +35,11 @@ const fullBleed = content.fullBleed ?? false;
 // `emphasis` en negrita, cada uno en su línea. Sin `emphasis`, título normal.
 const lead = content.emphasis ? content.title.replace(content.emphasis, "").trim() : content.title;
 // Dentro de la línea en negrita, la parte que se subraya a mano al hover (el precio).
+const count = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
+const leadCount = count(lead);
 const [preMark, postMark] =
   content.emphasis && content.underline ? content.emphasis.split(content.underline) : [content.emphasis ?? "", ""];
+const preCount = count(preMark);
 ---
 
 <section
@@ -51,18 +55,18 @@ const [preMark, postMark] =
   {flood && <span data-flood={content.hoverFill ?? "bar"} aria-hidden="true" class="-z-10"></span>}
   <div class:list={["flex flex-col gap-8 pt-10 lg:grid lg:grid-cols-2 lg:gap-10 lg:pl-page xl:grid-cols-[640px_1fr]", fullBleed ? "lg:items-stretch lg:py-0" : "lg:items-center lg:py-14"]}>
     <div class:list={["shell flex flex-col items-start gap-6 lg:max-w-none lg:px-0", fullBleed && "lg:justify-center lg:py-12"]}>
-      <h1 id="hero-title" class="text-hero" {...words(motion)}>
+      <h1 id="hero-title" class="text-hero" {...words(motion, content.title)}>
         {
           content.emphasis ? (
             <>
-              <span class="block font-normal">{lead}</span>{" "}
+              <span class="block font-normal"><Words text={lead} enabled={motion} /></span>{" "}
               <span class="block">
                 {
                   content.underline ? (
                     <>
-                      {preMark}
+                      <Words text={preMark} enabled={motion} start={leadCount} />{" "}
                       <span class="relative inline-block whitespace-nowrap">
-                        {content.underline}
+                        <Words text={content.underline} enabled={motion} start={leadCount + preCount} />
                         {/* Trazo a mano bajo el precio: se dibuja de izquierda a
                             derecha al hacer hover, a mitad del reloj de arena. */}
                         <svg
@@ -75,16 +79,16 @@ const [preMark, postMark] =
                           <path d="M4 11 Q 110 5, 216 10" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" />
                         </svg>
                       </span>
-                      {postMark}
+                      {" "}<Words text={postMark} enabled={motion} start={leadCount + preCount + 1} />
                     </>
                   ) : (
-                    content.emphasis
+                    <Words text={content.emphasis} enabled={motion} start={leadCount} />
                   )
                 }
               </span>
             </>
           ) : (
-            content.title
+            <Words text={content.title} enabled={motion} />
           )
         }
       </h1>

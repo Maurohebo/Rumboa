@@ -16,7 +16,9 @@ type Attrs = Record<string, string | undefined>;
 export const reveal = (motion: boolean | undefined, kind: RevealKind = "up", index = 0): Attrs =>
   motion ? { "data-reveal": kind, style: index ? `--i:${index}` : undefined } : {};
 
-export const words = (motion: boolean | undefined): Attrs => (motion ? { "data-words": "", "data-reveal": "up" } : {});
+/** Para títulos cuyas palabras van partidas con <Words>. `label` es el texto completo para lectores de pantalla. */
+export const words = (motion: boolean | undefined, label?: string): Attrs =>
+  motion ? { "data-words": "", "data-reveal": "up", "aria-label": label } : {};
 
 export const parallax = (motion: boolean | undefined, distance = 24): Attrs =>
   motion ? { "data-parallax": String(distance) } : {};

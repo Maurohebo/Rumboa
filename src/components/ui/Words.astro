@@ -1,0 +1,30 @@
+---
+/**
+ * Parte un texto en palabras ya en el HTML (no en el navegador), para la
+ * animación de títulos palabra por palabra. Al venir partido desde el
+ * servidor, el título corta líneas igual antes y después de cargar el
+ * script: no hay saltos de layout (CLS).
+ *
+ * Sin `enabled` devuelve el texto tal cual. `start` continúa la numeración
+ * cuando un título tiene varios tramos (cada palabra entra con --w × 60 ms).
+ */
+interface Props {
+  text: string;
+  enabled?: boolean;
+  start?: number;
+}
+
+const { text, enabled = false, start = 0 } = Astro.props;
+const list = text.trim().split(/\s+/).filter(Boolean);
+---
+
+{
+  enabled
+    ? list.map((word, i) => (
+        <>
+          <span class="mw" aria-hidden="true" style={`--w:${start + i}`}><i>{word}</i></span>
+          {i < list.length - 1 && " "}
+        </>
+      ))
+    : text
+}

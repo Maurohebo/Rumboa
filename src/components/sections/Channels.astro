@@ -10,6 +10,7 @@ import Button from "@/components/ui/Button.astro";
 import CtaButton from "./CtaButton.astro";
 import type { LandingContent } from "@/content/types";
 import { surfaceAttrs, type Surface } from "@/lib/surface";
+import Words from "@/components/ui/Words.astro";
 import { reveal, words, parallax } from "@/lib/motion";
 
 
@@ -28,7 +29,7 @@ const { class: surfaceClass, ...surfaceData } = surfaceAttrs(surface);
   <div class="shell flex flex-col gap-12">
     <div class="grid items-center gap-8 md:grid-cols-2 lg:gap-10">
       <div class="flex flex-col items-start gap-6">
-        <h2 id="canales-title" class="text-h3 text-balance" {...words(motion)}>{content.title}</h2>
+        <h2 id="canales-title" class="text-h3 text-balance" {...words(motion, content.title)}><Words text={content.title} enabled={motion} /></h2>
         <div {...reveal(motion, "up", 4)}><CtaButton cta={content.cta} section="channels" motion={motion} /></div>
       </div>
       <div class="overflow-hidden rounded-container-md" {...reveal(motion, "scale", 1)}>

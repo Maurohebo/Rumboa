@@ -3,6 +3,7 @@
 import { Image } from "astro:assets";
 import CtaButton from "./CtaButton.astro";
 import type { LandingContent } from "@/content/types";
+import Words from "@/components/ui/Words.astro";
 import { reveal, words, parallax } from "@/lib/motion";
 import { surfaceAttrs, type Surface } from "@/lib/surface";
 
@@ -21,7 +22,7 @@ const { class: surfaceClass, ...surfaceData } = surfaceAttrs(surface);
 <section {...surfaceData} class:list={[surfaceClass, "py-[var(--section-y)]"]} aria-labelledby="promo-title">
   <div class="shell grid items-center gap-8 md:grid-cols-2 lg:gap-10">
     <div class="flex flex-col items-start gap-6">
-      <h2 id="promo-title" class="text-h2 text-balance" {...words(motion)}>{content.title}</h2>
+      <h2 id="promo-title" class="text-h2 text-balance" {...words(motion, content.title)}><Words text={content.title} enabled={motion} /></h2>
       <p class="text-h5" {...reveal(motion, "up", 2)}>{content.body}</p>
       <div {...reveal(motion, "up", 4)}><CtaButton cta={content.cta} section="promo" motion={motion} /></div>
     </div>
