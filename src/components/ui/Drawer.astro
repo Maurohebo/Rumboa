@@ -1,0 +1,112 @@
+---
+/**
+ * Panel lateral sobre <dialog> nativo. showModal() ya da lo que en
+ * Landings-Design-System resolvían ~300 líneas de script: foco atrapado,
+ * Escape para cerrar, fondo inerte para teclado y lectores, y capa superior
+ * sin pelear con z-index.
+ *
+ * Abrir:  cualquier elemento con data-drawer-open="{id}"
+ * Cerrar: botón X, clic en el fondo o Escape. Al cerrar, el foco vuelve al
+ *         elemento que lo abrió (lo hace el navegador).
+ */
+import Icon from "./Icon.astro";
+
+interface Props {
+  id: string;
+  title: string;
+  /** Título que reemplaza al principal cuando el formulario termina. */
+  successHeading?: string;
+}
+
+const { id, title, successHeading } = Astro.props;
+---
+
+<dialog
+  id={id}
+  aria-labelledby={`${id}-title`}
+  data-drawer
+  data-success-heading={successHeading}
+  data-surface="default"
+  class="drawer m-0 ml-auto h-dvh max-h-none w-full max-w-md bg-surface-default p-0 text-text-body shadow-drawer backdrop:bg-brand-primary/50 backdrop:backdrop-blur-xs"
+>
+  {/* Capas de la cortina: solo se ven con motion (ver Motion.astro). */}
+  <div data-curtain="1" aria-hidden="true"></div>
+  <div data-curtain="2" aria-hidden="true"></div>
+  <div data-curtain="3" aria-hidden="true"></div>
+  <div class="flex h-full flex-col overflow-y-auto overscroll-contain p-6" data-drawer-body>
+    <header class="mb-4 flex items-start justify-between gap-4">
+      <h2 id={`${id}-title`} class="text-h5 text-text-primary" data-drawer-title>{title}</h2>
+      <button
+        type="button"
+        data-drawer-close
+        aria-label="Cerrar"
+        class="-mt-1 -mr-2 ml-auto inline-flex size-10 shrink-0 items-center justify-center rounded-full text-text-primary transition-colors hover:bg-surface-muted"
+      >
+        <Icon name="x" size={22} />
+      </button>
+    </header>
+    <slot />
+  </div>
+</dialog>
+
+<style>
+  .drawer {
+    translate: 100% 0;
+    transition:
+      translate 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+      overlay 0.3s allow-discrete,
+      display 0.3s allow-discrete;
+  }
+  .drawer[open] {
+    translate: 0 0;
+  }
+  @starting-style {
+    .drawer[open] {
+      translate: 100% 0;
+    }
+  }
+  .drawer::backdrop {
+    opacity: 0;
+    transition:
+      opacity 0.3s,
+      overlay 0.3s allow-discrete,
+      display 0.3s allow-discrete;
+  }
+  .drawer[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    .drawer[open]::backdrop {
+      opacity: 0;
+    }
+  }
+</style>
+
+<script>
+  // Delegado en document: sirve para todos los drawers y triggers de la página.
+  document.addEventListener("click", (event) => {
+    const target = event.target as Element | null;
+    if (!target) return;
+
+    const opener = target.closest<HTMLElement>("[data-drawer-open]");
+    if (opener) {
+      const dialog = document.getElementById(opener.dataset.drawerOpen ?? "");
+      if (dialog instanceof HTMLDialogElement && !dialog.open) {
+        event.preventDefault();
+        dialog.showModal();
+        dialog.dispatchEvent(new CustomEvent("drawer:open", { detail: { trigger: opener } }));
+      }
+      return;
+    }
+
+    if (target.closest("[data-drawer-close]")) {
+      target.closest("dialog")?.close();
+      return;
+    }
+
+    // Clic en el fondo: el target es el propio <dialog>, no su contenido.
+    if (target instanceof HTMLDialogElement && target.hasAttribute("data-drawer")) {
+      target.close();
+    }
+  });
+</script>

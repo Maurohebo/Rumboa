@@ -1,0 +1,124 @@
+---
+/**
+ * Ícono de tiempo animado para CTAs que prometen rapidez («Cotiza en 2
+ * minutos»). Quieto muestra el estado inicial; cuando el botón que lo
+ * contiene recibe hover o foco:
+ *
+ *   stopwatch  el cronómetro se llena como un reloj y la aguja da la vuelta.
+ *   hourglass  el reloj de arena se voltea y la arena cae hacia abajo.
+ *
+ * Solo anima dentro de algo clicable (a o button), para no generar dead
+ * clicks. Con prefers-reduced-motion queda quieto (regla global en global.css).
+ */
+interface Props {
+  variant?: "stopwatch" | "hourglass";
+  size?: number;
+}
+
+const { variant = "stopwatch", size = 20 } = Astro.props;
+---
+
+{
+  variant === "stopwatch" ? (
+    <svg
+      data-timer="stopwatch"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      class="shrink-0"
+    >
+      <path d="M10 2h4" />
+      <path d="M12 2v3" />
+      <path d="m19 6-1.5 1.5" />
+      {/* Relleno de progreso (pie): un círculo de radio 4 con trazo 8. */}
+      <circle data-timer-fill cx="12" cy="14" r="4" stroke-width="8" stroke-linecap="butt" opacity="0.3" />
+      <circle cx="12" cy="14" r="8" />
+      <path data-timer-hand d="M12 14V9.5" />
+    </svg>
+  ) : (
+    <svg
+      data-timer="hourglass"
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      class="shrink-0"
+    >
+      <g data-timer-body>
+        <path d="M5 2h14" />
+        <path d="M5 22h14" />
+        <path d="M7 2v4a5 5 0 0 0 2.4 4.3L12 12l2.6 1.7A5 5 0 0 1 17 18v4" />
+        <path d="M17 2v4a5 5 0 0 1-2.4 4.3L12 12l-2.6 1.7A5 5 0 0 0 7 18v4" />
+        {/* Arena: arriba vacía y abajo llena en reposo. */}
+        <path data-sand-top d="M9 5h6l-3 4.2Z" fill="currentColor" stroke="none" />
+        <path data-sand-bottom d="M8.6 20h6.8a3.6 3.6 0 0 0-3.4-3.6 3.6 3.6 0 0 0-3.4 3.6Z" fill="currentColor" stroke="none" />
+      </g>
+    </svg>
+  )
+}
+
+<style is:global>
+  /* ---- Cronómetro ---- */
+  [data-timer="stopwatch"] [data-timer-fill] {
+    stroke-dasharray: 25.14;
+    stroke-dashoffset: 25.14;
+    transform: rotate(-90deg);
+    transform-origin: 12px 14px;
+    transition: stroke-dashoffset 0.5s ease;
+  }
+  [data-timer="stopwatch"] [data-timer-hand] {
+    transform-origin: 12px 14px;
+    transition: transform 0.5s ease;
+  }
+  :is(a:hover, a:focus-visible, button:hover, button:focus-visible, [data-engaged]) [data-timer="stopwatch"] [data-timer-fill] {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1.4s linear;
+  }
+  :is(a:hover, a:focus-visible, button:hover, button:focus-visible, [data-engaged]) [data-timer="stopwatch"] [data-timer-hand] {
+    transform: rotate(360deg);
+    transition: transform 1.4s linear;
+  }
+
+  /* ---- Reloj de arena ---- */
+  [data-timer="hourglass"] [data-timer-body] {
+    transform-origin: 12px 12px;
+    transition: transform 0.5s ease;
+  }
+  [data-timer="hourglass"] [data-sand-top],
+  [data-timer="hourglass"] [data-sand-bottom] {
+    transform-box: fill-box;
+    transition: transform 0.5s ease;
+  }
+  [data-timer="hourglass"] [data-sand-top] {
+    transform-origin: 50% 0%;
+    transform: scaleY(0);
+  }
+  [data-timer="hourglass"] [data-sand-bottom] {
+    transform-origin: 50% 0%;
+  }
+  /* Se voltea: la arena que estaba abajo queda arriba y se vacía hacia el
+     cuello; la de arriba (ahora abajo) se llena desde la base. */
+  :is(a:hover, a:focus-visible, button:hover, button:focus-visible, [data-engaged]) [data-timer="hourglass"] [data-timer-body] {
+    transform: rotate(180deg);
+    transition: transform 0.5s cubic-bezier(0.34, 1.46, 0.44, 1);
+  }
+  :is(a:hover, a:focus-visible, button:hover, button:focus-visible, [data-engaged]) [data-timer="hourglass"] [data-sand-bottom] {
+    transform: scaleY(0);
+    transition: transform 1.4s linear 0.5s;
+  }
+  :is(a:hover, a:focus-visible, button:hover, button:focus-visible, [data-engaged]) [data-timer="hourglass"] [data-sand-top] {
+    transform: scaleY(1);
+    transition: transform 1.4s linear 0.5s;
+  }
+</style>

@@ -1,0 +1,13 @@
+---
+/**
+ * Variante B publicada en /b, al mismo tiempo que A en /. El reparto del
+ * tráfico (50/50) lo hace la herramienta de experimentos o la pauta con UTM;
+ * cada evento lleva variant: "B" para compararlas.
+ */
+import Landing from "@/components/Landing.astro";
+import { landingB } from "@/content/landing-b";
+
+const canonical = new URL("/", Astro.site).toString();
+---
+
+<Landing content={landingB} noindex canonical={canonical} />

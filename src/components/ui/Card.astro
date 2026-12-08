@@ -1,0 +1,110 @@
+---
+/**
+ * Card única para las tres variantes del Figma. Cambia el aire y el radio por
+ * `variant`; el contenido entra por props y slots, sin un componente por caso.
+ *
+ *   media    imagen + título H4 + texto           (Asistencias)
+ *   icon     icono + título H4 + texto            (Beneficios)
+ *   contact  icono + etiqueta + dato + texto + acción (Canales de atención)
+ *
+ * Slots: `media` (imagen), `icon`, `actions`.
+ */
+import type { IconName } from "./Icon.astro";
+import Icon from "./Icon.astro";
+import { reveal } from "@/lib/motion";
+
+interface Props {
+  variant?: "media" | "icon" | "contact";
+  title: string;
+  body: string;
+  eyebrow?: string;
+  icon?: IconName;
+  headingLevel?: "h3" | "h4";
+  class?: string;
+  /**
+   * Con motion la card entra al aparecer en pantalla (y su icono aparece con
+   * un rebote). No reacciona al hover: no es clicable y no queremos dead clicks.
+   */
+  motion?: boolean;
+  /** Posición en su grupo, para escalonar la entrada. */
+  motionIndex?: number;
+  /**
+   * Toda la card responde al clic de su acción (el botón del slot `actions`
+   * debe ir con `stretched`). Solo entonces la card reacciona al hover: así
+   * nada que no sea clicable parece serlo.
+   */
+  clickable?: boolean;
+}
+
+const {
+  variant = "icon",
+  title,
+  body,
+  eyebrow,
+  icon,
+  headingLevel: Heading = "h3",
+  class: className,
+  motion = false,
+  motionIndex = 0,
+  clickable = false,
+} = Astro.props;
+
+const layout = {
+  media: "gap-4 rounded-container-md px-4 py-6",
+  icon: "gap-4 rounded-container-lg p-6",
+  contact: "gap-6 rounded-container-md p-6",
+}[variant];
+---
+
+<article
+  data-surface="default"
+  {...reveal(motion, "up", motionIndex)}
+  class:list={[
+    "flex h-full flex-col border border-border-default bg-surface-default text-text-primary",
+    clickable &&
+      "group/card relative cursor-pointer transition-[border-color,box-shadow,translate] duration-500 ease-gentle hover:-translate-y-1 hover:border-border-interactive hover:shadow-raised has-[:focus-visible]:border-border-interactive",
+    layout,
+    className,
+  ]}
+>
+  {
+    Astro.slots.has("media") && (
+      <div class="aspect-[4/3] overflow-hidden rounded-container-sm" data-motion-media>
+        <slot name="media" />
+      </div>
+    )
+  }
+
+  {
+    icon && (
+      <span class:list={["inline-flex self-start rounded-full bg-surface-icon p-2 text-icon-default", variant === "icon" && "mt-2"]} data-motion-icon>
+        <Icon name={icon} size={variant === "contact" ? 24 : 20} />
+      </span>
+    )
+  }
+
+  <div class="flex flex-col gap-2">
+    {eyebrow && <p class="text-label-sm uppercase">{eyebrow}</p>}
+    {
+      variant === "contact" ? (
+        <div class="flex flex-col gap-1">
+          <Heading class="text-body-md font-bold">{title}</Heading>
+          <p class="text-body-sm">{body}</p>
+        </div>
+      ) : (
+        <>
+          <Heading class="text-h4">{title}</Heading>
+          <p class="text-body-sm text-text-body">{body}</p>
+        </>
+      )
+    }
+  </div>
+
+  {
+    Astro.slots.has("actions") && (
+      <div class="mt-auto flex flex-col">
+        <slot name="actions" />
+      </div>
+    )
+  }
+</article>

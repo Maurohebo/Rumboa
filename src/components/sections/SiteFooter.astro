@@ -1,0 +1,10 @@
+---
+interface Props {
+  legal: string;
+}
+const { legal } = Astro.props;
+---
+
+<footer class="shell py-4 text-center">
+  <p class="text-label-sm text-text-secondary">{legal}</p>
+</footer>

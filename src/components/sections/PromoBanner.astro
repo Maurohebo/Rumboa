@@ -1,0 +1,41 @@
+---
+/** Banner de marca con texto, CTA e imagen («Tu próxima ruta, con respaldo»). */
+import { Image } from "astro:assets";
+import CtaButton from "./CtaButton.astro";
+import type { LandingContent } from "@/content/types";
+import { reveal, words, parallax } from "@/lib/motion";
+import { surfaceAttrs, type Surface } from "@/lib/surface";
+
+
+interface Props {
+  content: LandingContent["promo"];
+  motion?: boolean;
+  /** Fondo de la sección. Por defecto oscuro, como en el Figma. */
+  surface?: Surface;
+}
+
+const { content, motion = false, surface = "brand" } = Astro.props;
+const { class: surfaceClass, ...surfaceData } = surfaceAttrs(surface);
+---
+
+<section {...surfaceData} class:list={[surfaceClass, "py-[var(--section-y)]"]} aria-labelledby="promo-title">
+  <div class="shell grid items-center gap-8 md:grid-cols-2 lg:gap-10">
+    <div class="flex flex-col items-start gap-6">
+      <h2 id="promo-title" class="text-h2 text-balance" {...words(motion)}>{content.title}</h2>
+      <p class="text-h5" {...reveal(motion, "up", 2)}>{content.body}</p>
+      <div {...reveal(motion, "up", 4)}><CtaButton cta={content.cta} section="promo" motion={motion} /></div>
+    </div>
+    <div class="overflow-hidden rounded-container-md" {...reveal(motion, "scale", 1)}>
+      <Image
+        {...parallax(motion, 20)}
+        src={content.image}
+        alt={content.imageAlt}
+        widths={[400, 600, 900, 1196]}
+        quality={70}
+        loading="lazy"
+        sizes="(min-width: 1280px) 598px, (min-width: 768px) 50vw, 100vw"
+        class:list={["aspect-[598/208] w-full object-cover max-md:aspect-[16/9] md:max-lg:aspect-[4/3]", motion && "scale-110"]}
+      />
+    </div>
+  </div>
+</section>

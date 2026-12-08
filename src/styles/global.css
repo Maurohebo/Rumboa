@@ -1,0 +1,100 @@
+@import "tailwindcss";
+@import "./fonts.css";
+@import "./tokens/primitives.css";
+@import "./tokens/semantic.css";
+@import "./tokens/modes.css";
+
+/* Estado activo del hero clicable: con el mouse encima o mientras el drawer
+   que abrió sigue abierto (data-engaged). El modal deja la página inerte y
+   el navegador pierde el :hover; así el hero conserva el último estado. */
+@custom-variant hero-on (&:is(:where(.group\/section):is(:hover, [data-engaged]) *));
+@custom-variant hero-self (&:is(:hover, [data-engaged]));
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-text-body);
+    background: var(--color-surface-default);
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+  /* Nada puede ensanchar la página en mobile (incidencia 1 de la landing publicada). */
+  body {
+    overflow-x: clip;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+  /* Todo lo clicable lleva cursor de mano (Tailwind 4 deja `default` en botones). */
+  a[href],
+  button:not(:disabled),
+  summary,
+  label:has(input[type="checkbox"], input[type="radio"]),
+  input[type="checkbox"],
+  input[type="radio"],
+  select,
+  [role="button"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* Trazo bajo el precio del hero: se dibuja al hover, poco después de que
+   entra la franja coral (0,6 s), en 0,5 s. */
+[data-underline-stroke] path {
+  stroke-dasharray: 230;
+  stroke-dashoffset: 230;
+  transition: stroke-dashoffset 0.5s var(--ease-standard);
+}
+.group\/section:is(:hover, [data-engaged]) [data-underline-stroke] path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.5s var(--ease-standard) 0.6s;
+}
+
+/* Contenedor de página: 1216 px de contenido y margen lateral por modo. */
+@utility shell {
+  width: 100%;
+  max-width: calc(var(--container-content) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Margen lateral real de la página: el mayor entre el gutter y el sobrante
+   cuando la ventana es más ancha que el contenido. Sirve para que una imagen
+   toque el borde derecho y el texto quede alineado al resto (hero). */
+@utility pl-page {
+  padding-left: max(var(--gutter), calc((100% - var(--container-content)) / 2));
+}
+
+@utility sr-only-focusable {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  &:focus {
+    position: fixed;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}

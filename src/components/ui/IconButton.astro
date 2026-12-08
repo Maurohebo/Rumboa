@@ -1,0 +1,43 @@
+---
+/**
+ * Botón solo icono («Boton icono» del Figma). Siempre lleva `label`, que es
+ * lo que anuncia el lector de pantalla.
+ *   tone  primary → coral (flecha activa del carrusel)
+ *         neutral → gris (flecha inactiva, chevron del acordeón)
+ *   size  lg 40 px (carrusel) · md 32 px (acordeón)
+ */
+import type { HTMLAttributes } from "astro/types";
+import Icon, { type IconName } from "./Icon.astro";
+import { hover } from "@/lib/motion";
+
+type Props = HTMLAttributes<"button"> & {
+  icon: IconName;
+  label: string;
+  tone?: "primary" | "neutral";
+  size?: "md" | "lg";
+  motion?: boolean;
+};
+
+const { icon, label, tone = "neutral", size = "lg", motion = false, class: className, ...rest } = Astro.props;
+
+const tones = {
+  primary: "bg-action-primary text-action-on-primary hover:bg-action-primary-hover",
+  neutral: "bg-surface-muted text-text-primary hover:bg-border-default",
+};
+---
+
+<button
+  type="button"
+  aria-label={label}
+  class:list={[
+    "inline-flex shrink-0 items-center justify-center rounded-full transition-colors duration-150",
+    "disabled:cursor-not-allowed disabled:bg-state-disabled-surface disabled:text-state-disabled-foreground",
+    tones[tone],
+    size === "lg" ? "size-10" : "size-8",
+    className,
+  ]}
+  {...hover(motion, "icon")}
+  {...rest}
+>
+  <Icon name={icon} size={size === "lg" ? 20 : 16} />
+</button>

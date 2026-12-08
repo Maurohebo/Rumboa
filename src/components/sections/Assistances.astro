@@ -1,0 +1,101 @@
+---
+/**
+ * Carrusel de asistencias (4 cards). Lista con scroll-snap y flechas que
+ * avanzan de a una card en todos los tamaños. Cards completas visibles:
+ * 3 en desktop, 2 en tablet; en mobile se asoma la siguiente para invitar a
+ * deslizar. Cada flecha se desactiva cuando no hay más cards hacia su lado.
+ */
+import { Image } from "astro:assets";
+import Card from "@/components/ui/Card.astro";
+import IconButton from "@/components/ui/IconButton.astro";
+import type { LandingContent } from "@/content/types";
+import { surfaceAttrs, type Surface } from "@/lib/surface";
+import { reveal, words, parallax } from "@/lib/motion";
+
+
+interface Props {
+  content: LandingContent["assistances"];
+  motion?: boolean;
+  /** Fondo de la sección. Por defecto claro, como en el Figma. */
+  surface?: Surface;
+}
+
+const { content, motion = false, surface = "default" } = Astro.props;
+const { class: surfaceClass, ...surfaceData } = surfaceAttrs(surface);
+---
+
+<section {...surfaceData} class:list={[surfaceClass, "py-[var(--section-y)]"]} aria-labelledby="asistencias-title" data-carousel>
+  <div class="shell flex flex-col gap-8 md:gap-12">
+    <div class="flex items-end justify-between gap-6">
+      <div class:list={["flex flex-col", surface !== "brand" && "text-text-body"]} {...reveal(motion)}>
+        <h2 id="asistencias-title" class="text-h3">{content.title}</h2>
+        <p class="text-action-lg">{content.subtitle}</p>
+      </div>
+      <div class="flex shrink-0 gap-3 md:gap-4">
+        <IconButton icon="chevron-left" label="Ver asistencias anteriores" tone="primary" motion={motion} class={surface === "subtle" ? "disabled:bg-surface-default" : undefined} data-carousel-prev disabled />
+        <IconButton icon="chevron-right" label="Ver más asistencias" tone="primary" motion={motion} class={surface === "subtle" ? "disabled:bg-surface-default" : undefined} data-carousel-next />
+      </div>
+    </div>
+
+    <ul
+      class:list={[
+        "-mx-[var(--gutter)] flex snap-x snap-mandatory scroll-px-[var(--gutter)] gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain px-[var(--gutter)] py-1 md:mx-0 md:scroll-px-0 md:gap-6 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+      ]}
+      data-carousel-track
+      aria-label={content.title}
+    >
+      {
+        content.items.map((item, index) => (
+          <li class="w-[85%] max-w-[394px] shrink-0 snap-start md:w-[calc((100%-1.5rem)/2)] md:max-w-none lg:w-[calc((100%-3rem)/3)]">
+            <Card variant="media" title={item.title} body={item.body} motion={motion} motionIndex={index}>
+              <Image
+                slot="media"
+                src={item.image}
+                alt={item.imageAlt}
+                widths={[320, 480, 720]}
+                quality={70}
+                sizes="(min-width: 1280px) 362px, 340px"
+                loading="lazy"
+                class="size-full object-cover"
+              />
+            </Card>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<script>
+  import { track } from "@/lib/analytics";
+
+  document.querySelectorAll<HTMLElement>("[data-carousel]").forEach((root) => {
+    const track_ = root.querySelector<HTMLElement>("[data-carousel-track]")!;
+    const prev = root.querySelector<HTMLButtonElement>("[data-carousel-prev]")!;
+    const next = root.querySelector<HTMLButtonElement>("[data-carousel-next]")!;
+
+    const step = () => {
+      const card = track_.querySelector("li");
+      const gap = parseFloat(getComputedStyle(track_).columnGap) || 0;
+      return card ? card.getBoundingClientRect().width + gap : track_.clientWidth;
+    };
+
+    const update = () => {
+      const max = track_.scrollWidth - track_.clientWidth - 2;
+      prev.disabled = track_.scrollLeft <= 2;
+      next.disabled = track_.scrollLeft >= max;
+    };
+
+    prev.addEventListener("click", () => {
+      track_.scrollBy({ left: -step(), behavior: "smooth" });
+      track("carousel_nav", { direction: "prev" });
+    });
+    next.addEventListener("click", () => {
+      track_.scrollBy({ left: step(), behavior: "smooth" });
+      track("carousel_nav", { direction: "next" });
+    });
+    track_.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    update();
+  });
+</script>

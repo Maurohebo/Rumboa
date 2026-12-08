@@ -1,0 +1,342 @@
+---
+/**
+ * Formulario de cotización dentro del drawer.
+ *
+ * Paso 1 (siempre): los campos que elige la variante. Al enviarlo, el lead
+ * ya cuenta como conversión (lead_success).
+ * Paso 2 (`content.followUp`): pide los datos que faltan para cotizar. Arriba
+ * muestra los datos del paso 1 con la opción de editarlos. El lead queda
+ * guardado desde el paso 1: si la persona cierra el drawer, el asesor igual
+ * tiene cómo contactarla.
+ *
+ *   A: 4 campos en un paso (control).
+ *   B: 2 campos + paso 2 opcional (placa y correo).
+ *
+ * Valida con la API nativa del navegador y mide cada paso del embudo.
+ * No hay backend: el envío se simula.
+ */
+import Drawer from "@/components/ui/Drawer.astro";
+import Field from "@/components/ui/Field.astro";
+import Button from "@/components/ui/Button.astro";
+import Icon from "@/components/ui/Icon.astro";
+import { FIELDS } from "@/lib/form-fields";
+import type { LeadFormContent } from "@/content/types";
+
+interface Props {
+  id: string;
+  content: LeadFormContent;
+}
+
+const { id, content } = Astro.props;
+const fields = content.fields.map((fieldId) => FIELDS[fieldId]);
+const followUp = content.followUp;
+const followUpFields = followUp?.fields.map((fieldId) => FIELDS[fieldId]) ?? [];
+---
+
+<Drawer id={id} title={content.title} successHeading={content.successHeading}>
+  {/* ---------- Indicador de pasos ----------
+       Compacto a propósito (~28 px): una línea de texto y una barra en dos
+       segmentos. El drawer prioriza el espacio vertical para los campos. */}
+  {
+    followUp && (
+      <div class="-mt-2 mb-4 flex flex-col gap-2" data-stepper data-labels={JSON.stringify([content.stepLabel ?? "Tus datos", followUp.stepLabel ?? "Tu auto"])}>
+        <p class="text-label-sm text-text-secondary" aria-live="polite">
+          <span class="font-bold text-text-primary" data-step-count>Paso 1 de 2</span>
+          <span aria-hidden="true"> · </span>
+          <span data-step-name>{content.stepLabel ?? "Tus datos"}</span>
+        </p>
+        <div class="grid grid-cols-2 gap-1" aria-hidden="true">
+          <span class="h-1 rounded-full bg-action-secondary" data-step-bar="1" />
+          <span class="h-1 rounded-full bg-surface-muted transition-colors duration-500 ease-gentle" data-step-bar="2" />
+        </div>
+      </div>
+    )
+  }
+
+  {/* ---------- Paso 1 ---------- */}
+  <form novalidate class="flex flex-1 flex-col gap-4" data-lead-form data-step="1" data-form-name={content.formName}>
+    {/* Con pasos, el texto de cada paso va en el indicador; sin pasos, aquí. */}
+    {!followUp && <p class="text-body-sm text-text-body">{content.intro}</p>}
+
+    <div class="flex flex-col gap-4">
+      {fields.map((field) => <Field field={field} idPrefix={id} />)}
+    </div>
+
+    <div class="flex flex-col gap-1">
+      <label class="flex cursor-pointer items-start gap-3 text-label-sm text-text-body">
+        <input
+          type="checkbox"
+          name="autorizacion"
+          required
+          checked
+          data-error-message="Necesitamos tu autorización para contactarte."
+          aria-describedby={`${id}-autorizacion-error`}
+          class="mt-0.5 size-5 shrink-0 accent-[var(--color-action-secondary)]"
+        />
+        <span>
+          Autorizo el tratamiento de mis datos personales según la{" "}
+          <a href="#politica-datos" class="font-bold text-action-secondary underline">política de datos</a>{" "}de Rumboa.
+        </span>
+      </label>
+      <p id={`${id}-autorizacion-error`} class="hidden items-center gap-1 text-label-sm text-feedback-error" aria-live="polite" data-field-error>
+        <Icon name="circle-alert" size={14} />
+        <span></span>
+      </p>
+    </div>
+
+    {/* Contexto de la visita para el CRM: variante y UTM. */}
+    <input type="hidden" name="variante" data-hidden="variant" />
+    <input type="hidden" name="utm_source" data-hidden="utm_source" />
+    <input type="hidden" name="utm_medium" data-hidden="utm_medium" />
+    <input type="hidden" name="utm_campaign" data-hidden="utm_campaign" />
+    <input type="hidden" name="utm_content" data-hidden="utm_content" />
+
+    <Button type="submit" variant="primary" size="lg" fullWidth class="mt-auto" data-submit>
+      {content.submitLabel}
+    </Button>
+  </form>
+
+  {/* ---------- Paso 2 ---------- */}
+  {
+    followUp && (
+      <form novalidate class="hidden flex-1 flex-col gap-4" data-lead-form data-step="2" data-form-name={`${content.formName}-paso-2`} tabindex="-1">
+        {/* Confirmación y resumen del paso 1 en una sola fila, con opción de editar. */}
+        <div class="flex items-center gap-2 rounded-container-sm bg-feedback-success-surface px-3 py-2 text-label-sm text-text-primary">
+          <Icon name="circle-check" size={16} class="text-feedback-success" />
+          <p class="min-w-0 flex-1 truncate">
+            <span class="sr-only">{followUp.confirmation} </span>
+            {fields.map((field, i) => (
+              <>
+                {i > 0 && <span aria-hidden="true" class="text-text-secondary"> · </span>}
+                <span class:list={[i === 0 && "font-bold"]} data-summary-for={field.id}></span>
+              </>
+            ))}
+          </p>
+          <button type="button" class="shrink-0 font-bold text-action-secondary underline" data-edit>
+            {followUp.editLabel}
+          </button>
+        </div>
+        <div class="flex flex-col gap-4">
+          {followUpFields.map((field) => <Field field={field} idPrefix={`${id}-paso2`} />)}
+        </div>
+        <div class="mt-auto flex flex-col gap-3">
+          <Button type="submit" variant="primary" size="lg" fullWidth data-submit>
+            {followUp.submitLabel}
+          </Button>
+        </div>
+      </form>
+    )
+  }
+
+  {/* ---------- Confirmación ---------- */}
+  <div class="hidden flex-1 flex-col items-start gap-4" data-lead-success tabindex="-1" role="status">
+    <span class="inline-flex rounded-full bg-feedback-success-surface p-3 text-feedback-success" data-success-icon>
+      <Icon name="circle-check" size={28} />
+    </span>
+    {/* {nombre} y {celular} se reemplazan con lo que escribió la persona. */}
+    <p class="text-h4 text-text-primary" data-template={content.successTitle}>{content.successTitle.replace(/\{\w+\}/g, "").replace(/,\s*!/, "!")}</p>
+    <p class="text-body-sm" data-template={content.successBody}>{content.successBody.replace(/\{\w+\}/g, "")}</p>
+    {/* En vez de solo cerrar, la confirmación invita a seguir explorando. */}
+    <div class="mt-2 flex w-full flex-col gap-3">
+      <Button
+        variant="primary"
+        size="lg"
+        fullWidth
+        href={content.successCta.href}
+        data-track="cta_click"
+        data-cta-id="post-lead"
+        data-section="form-success"
+      >
+        {content.successCta.label}
+      </Button>
+      <button type="button" class="self-center text-action-sm font-bold text-action-secondary underline" data-drawer-close>
+        Volver a la página
+      </button>
+    </div>
+  </div>
+</Drawer>
+
+<script>
+  import { captureUtms, getVariant, track } from "@/lib/analytics";
+  import { REMEMBERED_FIELDS, clearLead, loadLead, saveLead } from "@/lib/lead-storage";
+
+  document.querySelectorAll<HTMLDialogElement>("dialog[data-drawer]").forEach((dialog) => {
+    const forms = Array.from(dialog.querySelectorAll<HTMLFormElement>("[data-lead-form]"));
+    if (!forms.length) return;
+
+    const [step1, step2] = forms;
+    const success = dialog.querySelector<HTMLElement>("[data-lead-success]")!;
+    const title = dialog.querySelector<HTMLElement>("[data-drawer-title]");
+    let started = false;
+    let leadSaved = false;
+
+    const stepper = dialog.querySelector<HTMLElement>("[data-stepper]");
+
+    // ---- Datos recordados (localStorage): nombre y celular ----
+    const consent = step1.querySelector<HTMLInputElement>("[name=autorizacion]");
+    const remembered = REMEMBERED_FIELDS.map((name) => step1.querySelector<HTMLInputElement>(`[name=${name}]`)).filter(
+      (input): input is HTMLInputElement => !!input,
+    );
+    const prefill = () => {
+      const stored = loadLead();
+      remembered.forEach((input) => {
+        if (!input.value && stored[input.name]) input.value = stored[input.name]!;
+      });
+    };
+    const persist = () => {
+      if (consent && !consent.checked) return;
+      saveLead(Object.fromEntries(remembered.map((input) => [input.name, input.value])));
+    };
+    prefill();
+    remembered.forEach((input) => input.addEventListener("input", persist));
+    consent?.addEventListener("change", () => (consent.checked ? persist() : clearLead()));
+
+    /** Actualiza el indicador: texto del paso actual y segmentos llenos. */
+    const paintStepper = (current: number) => {
+      if (!stepper) return;
+      const labels = JSON.parse(stepper.dataset.labels ?? "[]") as string[];
+      const step = Math.min(current, labels.length);
+      stepper.querySelector("[data-step-count]")!.textContent =
+        current > labels.length ? "¡Listo!" : `Paso ${step} de ${labels.length}`;
+      stepper.querySelector("[data-step-name]")!.textContent = current > labels.length ? "Recibimos tu solicitud" : labels[step - 1];
+      stepper.querySelectorAll<HTMLElement>("[data-step-bar]").forEach((bar) => {
+        const on = Number(bar.dataset.stepBar) <= current;
+        bar.classList.toggle("bg-action-secondary", on);
+        bar.classList.toggle("bg-surface-muted", !on);
+      });
+    };
+    paintStepper(1);
+
+    /** Completa la confirmación con el nombre (solo el primero) y el celular. */
+    const fillSuccess = () => {
+      const nombre = (step1.elements.namedItem("nombre") as HTMLInputElement | null)?.value.trim().split(/\s+/)[0] ?? "";
+      const celular = (step1.elements.namedItem("celular") as HTMLInputElement | null)?.value.trim() ?? "";
+      success.querySelectorAll<HTMLElement>("[data-template]").forEach((el) => {
+        el.textContent = el.dataset.template!.replace("{nombre}", nombre).replace("{celular}", celular);
+      });
+    };
+
+    /** Muestra una sola vista del drawer: paso 1, paso 2 o confirmación. */
+    const show = (view: HTMLElement) => {
+      paintStepper(view === step1 ? 1 : view === step2 ? 2 : 3);
+      if (view === success) fillSuccess();
+      [...forms, success].forEach((el) => {
+        el.classList.toggle("hidden", el !== view);
+        el.classList.toggle("flex", el === view);
+      });
+      // En la confirmación, el título del drawer cambia por el de éxito (si la
+      // variante lo define); si no, se oculta.
+      if (title) {
+        title.dataset.default ??= title.textContent ?? "";
+        const heading = dialog.dataset.successHeading;
+        title.textContent = view === success && heading ? heading : title.dataset.default;
+        title.classList.toggle("hidden", view === success && !heading);
+      }
+      if (view !== step1) view.focus();
+    };
+
+    const errorBox = (input: HTMLInputElement) =>
+      document.getElementById(input.getAttribute("aria-describedby")!.split(" ").find((d) => d.endsWith("-error"))!)!;
+
+    const showError = (input: HTMLInputElement, show: boolean) => {
+      const box = errorBox(input);
+      if (show) input.setAttribute("aria-invalid", "true");
+      else input.removeAttribute("aria-invalid");
+      box.classList.toggle("hidden", !show);
+      box.classList.toggle("flex", show);
+      box.querySelector("span")!.textContent = show ? (input.dataset.errorMessage ?? "") : "";
+    };
+
+    const validate = (input: HTMLInputElement) => {
+      if (input.dataset.transform === "uppercase") input.value = input.value.toUpperCase();
+      const valid = input.checkValidity();
+      showError(input, !valid);
+      return valid;
+    };
+
+    const controlsOf = (form: HTMLFormElement) =>
+      Array.from(form.querySelectorAll<HTMLInputElement>("input:not([type=hidden])"));
+
+    dialog.addEventListener("drawer:open", (event) => {
+      const trigger = (event as CustomEvent).detail?.trigger as HTMLElement | undefined;
+      track("form_open", { trigger: trigger?.dataset.ctaId, steps: forms.length });
+    });
+
+    forms.forEach((form) => {
+      const step = Number(form.dataset.step);
+      const controls = controlsOf(form);
+
+      controls.forEach((input) => {
+        input.addEventListener("focus", () => {
+          if (step !== 1 || started) return;
+          started = true;
+          track("form_start", { first_field: input.name });
+        });
+        // Valida al salir del campo y, si ya tenía error, mientras se corrige.
+        input.addEventListener("blur", () => input.value && validate(input));
+        input.addEventListener("input", () => input.hasAttribute("aria-invalid") && validate(input));
+        input.addEventListener("change", () => input.type === "checkbox" && validate(input));
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const invalid = controls.filter((input) => !validate(input));
+        if (invalid.length) {
+          invalid.forEach((input) => track("form_error", { field: input.name, step }));
+          invalid[0].focus();
+          return;
+        }
+
+        const utms = captureUtms();
+        form.querySelectorAll<HTMLInputElement>("[data-hidden]").forEach((hidden) => {
+          hidden.value = hidden.dataset.hidden === "variant" ? getVariant() : (utms[hidden.dataset.hidden!] ?? "");
+        });
+
+        const submit = form.querySelector<HTMLButtonElement>("[data-submit]")!;
+        submit.disabled = true;
+        track("form_submit", { step, fields_count: controls.length, form_name: form.dataset.formName });
+
+        // Sin backend en la prueba: aquí iría el POST a Salesforce (Web-to-Lead / API).
+        await new Promise((resolve) => setTimeout(resolve, 600));
+
+        if (step === 1) {
+          // Conversión principal: el lead existe desde el paso 1. Si vuelve
+          // a enviarlo tras editar, es una corrección, no un lead nuevo.
+          track(leadSaved ? "lead_updated" : "lead_success", { form_name: form.dataset.formName });
+          leadSaved = true;
+          if (step2) {
+            step2.querySelectorAll<HTMLElement>("[data-summary-for]").forEach((dd) => {
+              dd.textContent = (step1.elements.namedItem(dd.dataset.summaryFor!) as HTMLInputElement | null)?.value ?? "";
+            });
+          }
+          show(step2 ?? success);
+        } else {
+          track("lead_enriched", { form_name: form.dataset.formName });
+          show(success);
+        }
+      });
+    });
+
+    // Editar datos: vuelve al paso 1 con lo que ya escribió.
+    step2?.querySelector("[data-edit]")?.addEventListener("click", () => {
+      track("form_edit_data");
+      step1.querySelector<HTMLButtonElement>("[data-submit]")!.disabled = false;
+      show(step1);
+      step1.querySelector<HTMLInputElement>("input:not([type=hidden])")?.focus();
+    });
+
+    // Al cerrar después de un envío, el formulario vuelve a su estado inicial.
+    dialog.addEventListener("close", () => {
+      if (!leadSaved) return;
+      leadSaved = false;
+      forms.forEach((form) => {
+        form.reset();
+        controlsOf(form).forEach((input) => showError(input, false));
+        form.querySelector<HTMLButtonElement>("[data-submit]")!.disabled = false;
+      });
+      show(step1);
+      prefill();
+      started = false;
+    });
+  });
+</script>

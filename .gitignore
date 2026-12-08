@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.DS_Store
+.env
+
+# Tipografía Bolívar: recurso de la marca, no se publica en el repo.
+# Ver public/fonts/README.md para agregarla en local o en el despliegue.
+public/fonts/*.woff2

@@ -1,0 +1,90 @@
+---
+/**
+ * Botón del sistema (componente «Boton» del Figma).
+ *
+ *   variant  primary  → relleno coral (action/primary), texto navy (action/on-primary)
+ *            outline  → borde 2 px border/interactive, texto action/secondary
+ *   size     lg 56 px · Acciones lg Bold (hero, banners)
+ *            md 40 px · Acciones md Bold (nav, cards)
+ *
+ * Con `href` es un <a>; sin él, un <button>. El resto de atributos
+ * (data-*, aria-*) pasa tal cual, por ejemplo para abrir el drawer o medir.
+ * `motion`: al hover crece y aparece una flecha; sin él, es el botón del Figma.
+ */
+import type { HTMLAttributes } from "astro/types";
+import { hover } from "@/lib/motion";
+import Icon from "./Icon.astro";
+
+type Variant = "primary" | "outline";
+type Size = "md" | "lg";
+
+type Props = (HTMLAttributes<"a"> & HTMLAttributes<"button">) & {
+  variant?: Variant;
+  size?: Size;
+  fullWidth?: boolean;
+  href?: string;
+  type?: "button" | "submit" | "reset";
+  /** Con motion se eleva al pasar el mouse (variante B). */
+  motion?: boolean;
+  /**
+   * Estira el área de clic a su contenedor posicionado más cercano (patrón
+   * «stretched link»): toda la card o sección responde al clic, pero para
+   * teclado y lectores sigue habiendo un solo botón. Un botón estirado nunca
+   * lleva transform, porque encogería su propia capa de clic.
+   */
+  stretched?: boolean;
+};
+
+const {
+  variant = "primary",
+  size = "md",
+  fullWidth = false,
+  href,
+  type = "button",
+  motion = false,
+  stretched = false,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const base =
+  "inline-flex items-center justify-center gap-2 rounded-full font-bold whitespace-nowrap select-none transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:bg-state-disabled-surface disabled:text-state-disabled-foreground disabled:border-transparent";
+
+const variants: Record<Variant, string> = {
+  primary:
+    "bg-action-primary text-action-on-primary hover:bg-action-primary-hover active:bg-action-primary-pressed",
+  outline:
+    "border-2 border-border-interactive bg-surface-default text-action-secondary hover:bg-surface-icon active:bg-surface-muted",
+};
+
+const sizes: Record<Size, string> = {
+  lg: "h-14 min-w-20 px-6 text-action-lg",
+  md: "h-10 min-w-20 px-4 text-action-md",
+};
+
+const classes = [
+  base,
+  variants[variant],
+  sizes[size],
+  fullWidth && "w-full",
+  // La capa sobresale 4 px por abajo: si la card sube al hover, el puntero
+  // sigue dentro y no hay parpadeo en el borde inferior.
+  stretched && "after:absolute after:inset-0 after:-bottom-1 after:z-10 after:content-['']",
+  className,
+];
+const motionOn = motion && !stretched;
+---
+
+{
+  href ? (
+    <a href={href} class:list={classes} {...hover(motionOn, "button")} {...rest}>
+      <slot />
+      {motionOn && <span data-motion-arrow aria-hidden="true"><Icon name="chevron-right" size={18} /></span>}
+    </a>
+  ) : (
+    <button type={type} class:list={classes} {...hover(motionOn, "button")} {...rest}>
+      <slot />
+      {motionOn && <span data-motion-arrow aria-hidden="true"><Icon name="chevron-right" size={18} /></span>}
+    </button>
+  )
+}

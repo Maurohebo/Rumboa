@@ -1,0 +1,91 @@
+---
+/**
+ * Plantilla única de la landing. A y B usan este mismo archivo: lo que cambia
+ * es el objeto de contenido (textos, CTA y orden de las secciones).
+ */
+import Base from "@/layouts/Base.astro";
+import SiteHeader from "./sections/SiteHeader.astro";
+import Hero from "./sections/Hero.astro";
+import Assistances from "./sections/Assistances.astro";
+import PromoBanner from "./sections/PromoBanner.astro";
+import Benefits from "./sections/Benefits.astro";
+import Channels from "./sections/Channels.astro";
+import Faq from "./sections/Faq.astro";
+import SiteFooter from "./sections/SiteFooter.astro";
+import LeadForm from "./sections/LeadForm.astro";
+import { QUOTE_DRAWER_ID } from "@/lib/constants";
+import type { LandingContent } from "@/content/types";
+
+interface Props {
+  content: LandingContent;
+  noindex?: boolean;
+  canonical?: string;
+}
+
+const { content, noindex, canonical } = Astro.props;
+
+// Datos estructurados (schema.org): quién ofrece el seguro, qué es la página
+// y las preguntas frecuentes (pueden salir como resultado enriquecido).
+const site = Astro.site!.toString();
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "InsuranceAgency",
+    "@id": `${site}#organizacion`,
+    name: "Rumboa Seguros",
+    url: site,
+    logo: new URL("/apple-touch-icon.png", site).toString(),
+    areaServed: "CO",
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: content.seo.title,
+    description: content.seo.description,
+    url: new URL(Astro.url.pathname, site).toString(),
+    inLanguage: "es-CO",
+    primaryImageOfPage: new URL(content.seo.image, site).toString(),
+    publisher: { "@id": `${site}#organizacion` },
+    breadcrumb: {
+      "@type": "BreadcrumbList",
+      itemListElement: content.header.breadcrumb.map((crumb, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: crumb.label,
+      })),
+    },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: content.faq.items.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  },
+];
+
+const sections = {
+  assistances: () => Assistances,
+  promo: () => PromoBanner,
+  benefits: () => Benefits,
+  channels: () => Channels,
+  faq: () => Faq,
+} as const;
+---
+
+<Base title={content.seo.title} description={content.seo.description} variant={content.variant} noindex={noindex} canonical={canonical} motion={content.motion} image={content.seo.image} imageAlt={content.seo.imageAlt} jsonLd={jsonLd}>
+  <SiteHeader content={content.header} motion={content.motion} />
+  <main id="contenido">
+    <Hero content={content.hero} motion={content.motion} />
+    {
+      content.order.map((key) => {
+        const Section = sections[key]();
+        return <Section content={content[key] as never} motion={content.motion} surface={content.surfaces?.[key]} />;
+      })
+    }
+  </main>
+  <SiteFooter legal={content.footer.legal} />
+  <LeadForm id={QUOTE_DRAWER_ID} content={content.form} />
+</Base>

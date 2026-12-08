@@ -1,0 +1,54 @@
+---
+/**
+ * Encabezado: barra fija con logo y CTA (siempre a mano en mobile, donde
+ * entra la mayoría del tráfico) y miga de pan debajo.
+ */
+import CtaButton from "./CtaButton.astro";
+import type { LandingContent } from "@/content/types";
+
+interface Props {
+  content: LandingContent["header"];
+  motion?: boolean;
+}
+
+const { content, motion = false } = Astro.props;
+---
+
+<a href="#contenido" class="sr-only-focusable top-2 left-2 z-50 rounded-container-sm bg-surface-default px-4 py-2 text-action-md text-text-primary">
+  Saltar al contenido
+</a>
+
+<header class="sticky top-0 z-40 border-b border-border-default bg-surface-default">
+  <div class="shell flex h-16 items-center justify-between gap-4 md:h-[72px]">
+    <a href="/" class="flex flex-col leading-none text-brand-primary" aria-label="Rumboa Seguros, inicio">
+      <span class="text-[1.625rem] font-extrabold tracking-tight md:text-[1.875rem]">rumboa</span>
+      <span class="pl-0.5 text-[0.625rem] font-bold tracking-[0.22em] md:text-[0.6875rem]">SEGUROS</span>
+    </a>
+    <CtaButton cta={content.cta} section="header" size="md" motion={motion} />
+  </div>
+</header>
+
+<nav aria-label="Miga de pan" class="shell py-2">
+  <ol class="flex flex-wrap items-center gap-1 text-action-sm">
+    {
+      content.breadcrumb.map((crumb, index) => (
+        <li class="flex items-center gap-1">
+          {index > 0 && (
+            <span aria-hidden="true" class="px-0.5 text-text-primary">
+              /
+            </span>
+          )}
+          {crumb.href ? (
+            <a href={crumb.href} class="text-action-secondary hover:underline">
+              {crumb.label}
+            </a>
+          ) : (
+            <span aria-current="page" class="text-label-sm text-text-primary">
+              {crumb.label}
+            </span>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+</nav>

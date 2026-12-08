@@ -1,0 +1,57 @@
+---
+/**
+ * Puente entre el contenido (Cta) y el Button: decide si abre el drawer de
+ * cotización o navega, y deja los atributos de medición en un solo lugar.
+ */
+import Button from "@/components/ui/Button.astro";
+import type { Cta } from "@/content/types";
+import { QUOTE_DRAWER_ID } from "@/lib/constants";
+import Icon from "@/components/ui/Icon.astro";
+import TimerIcon from "@/components/ui/TimerIcon.astro";
+
+interface Props {
+  cta: Cta;
+  section: string;
+  variant?: "primary" | "outline";
+  size?: "md" | "lg";
+  fullWidth?: boolean;
+  class?: string;
+  motion?: boolean;
+  /**
+   * El área clicable del botón se estira a todo su contenedor posicionado
+   * (patrón «stretched link»): toda la tarjeta o sección responde al clic,
+   * pero para teclado y lectores sigue habiendo un solo botón.
+   */
+  stretched?: boolean;
+}
+
+const { cta, section, variant = "primary", size = "lg", fullWidth, class: className, motion, stretched = false } = Astro.props;
+const opensQuote = cta.action === "quote";
+---
+
+<Button
+  variant={variant}
+  size={size}
+  fullWidth={fullWidth}
+  class={className}
+  stretched={stretched}
+  motion={motion && !cta.icon}
+  href={opensQuote ? undefined : cta.href}
+  aria-haspopup={opensQuote ? "dialog" : undefined}
+  data-drawer-open={opensQuote ? QUOTE_DRAWER_ID : undefined}
+  data-track="cta_click"
+  data-cta-id={cta.id}
+  data-section={section}
+>
+  {cta.label}
+  {cta.icon && <TimerIcon variant={cta.icon} />}
+  {
+    stretched && !cta.icon && (
+      <Icon
+        name="chevron-right"
+        size={20}
+        class="-mr-1 transition-transform duration-300 ease-[var(--ease-emphasized)] hero-on:translate-x-1"
+      />
+    )
+  }
+</Button>

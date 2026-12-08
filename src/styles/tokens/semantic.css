@@ -1,0 +1,136 @@
+/* ==========================================================================
+   Capa 2 · Semánticos (tema Rumboa)
+   Mismos nombres que las variables del Figma, normalizados a kebab-case ASCII.
+   Al vivir en @theme, Tailwind genera las utilidades: `text-text-primary`,
+   `bg-action-primary`, `text-h3`, `rounded-container-md`, etc.
+
+   Mapeo Figma → CSS (resumen; la tabla completa está en README.md):
+     text/primary              → --color-text-primary
+     action/on-primary         → --color-action-on-primary
+     Superficies/Contenedor md → --radius-container-md
+     Títulos/(H3) Título de sección → --text-h3 (+ line-height y peso)
+
+   Se vacían los defaults de Tailwind para que solo existan los tokens del
+   sistema: un `bg-blue-500` suelto no compila a nada.
+   ========================================================================== */
+
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  /* ---------- Color ---------- */
+  --color-brand-primary: var(--prim-navy-950);
+
+  --color-surface-default: var(--prim-white);
+  --color-surface-brand: var(--prim-navy-950);
+  --color-surface-icon: var(--prim-navy-50);
+  --color-surface-subtle: var(--prim-navy-50); /* fondo de sección azul claro (propuesto, no está en Figma) */
+  --color-surface-muted: var(--prim-slate-100); /* state/disabled-surface, usado como fondo neutro */
+
+  --color-text-primary: var(--prim-navy-950);
+  --color-text-body: var(--prim-slate-700);
+  --color-text-secondary: var(--prim-slate-600);
+  --color-text-inverse: var(--prim-white);
+
+  --color-action-primary: var(--prim-coral-400);
+  --color-action-primary-hover: var(--prim-coral-500);
+  --color-action-primary-pressed: var(--prim-coral-600);
+  --color-action-on-primary: var(--prim-navy-950);
+  --color-action-secondary: var(--prim-navy-800);
+
+  --color-border-default: var(--prim-slate-300);
+  --color-border-interactive: var(--prim-navy-800);
+
+  --color-icon-default: var(--prim-navy-700);
+
+  --color-state-disabled-surface: var(--prim-slate-100);
+  --color-state-disabled-foreground: var(--prim-slate-500);
+
+  /* Extensión propuesta para el formulario (no está en el Figma) */
+  --color-feedback-error: var(--prim-red-700);
+  --color-feedback-error-surface: var(--prim-red-50);
+  --color-feedback-success: var(--prim-green-700);
+  --color-feedback-success-surface: var(--prim-green-50);
+
+  /* Anillo de foco: cambia en superficies oscuras (ver modes.css) */
+  --color-focus-ring: var(--prim-navy-800);
+
+  /* ---------- Tipografía ----------
+     Figma separa familia, tamaño, line-height y peso por rol. Aquí cada rol
+     es un --text-* con su line-height y peso, y los tamaños cambian por
+     breakpoint en modes.css (equivalente a un modo de Figma). */
+  --font-sans: var(--prim-font-bolivar);
+
+  --text-hero: 3.5rem; /*             Títulos/(H1) Hero 56/64 ExtraBold */
+  --text-hero--line-height: 4rem;
+  --text-hero--font-weight: 800;
+
+  --text-h2: 2.5rem; /*               Títulos/(H2) Título de página 40/48 ExtraBold */
+  --text-h2--line-height: 3rem;
+  --text-h2--font-weight: 800;
+
+  --text-h3: 2rem; /*                 Títulos/(H3) Título de sección 32/40 Bold */
+  --text-h3--line-height: 2.5rem;
+  --text-h3--font-weight: 700;
+
+  --text-h4: 1.5rem; /*               Títulos/(H4) Título de subsección 24/32 Bold */
+  --text-h4--line-height: 2rem;
+  --text-h4--font-weight: 700;
+
+  --text-h5: 1.25rem; /*              Títulos/(H5) Título de bloque 20/28 Bold */
+  --text-h5--line-height: 1.75rem;
+  --text-h5--font-weight: 700;
+
+  --text-body-md: 1.125rem; /*        Párrafo md 18/28 */
+  --text-body-md--line-height: 1.75rem;
+
+  --text-body-sm: 1rem; /*            Párrafo sm 16/24 */
+  --text-body-sm--line-height: 1.5rem;
+
+  --text-label-sm: 0.875rem; /*       Label sm 14/20 */
+  --text-label-sm--line-height: 1.25rem;
+
+  --text-action-lg: 1.125rem; /*      Acciones lg 18/28 */
+  --text-action-lg--line-height: 1.75rem;
+  --text-action-md: 1rem; /*          Acciones md 16/24 */
+  --text-action-md--line-height: 1.5rem;
+  --text-action-sm: 0.875rem; /*      Acciones sm 14/20 */
+  --text-action-sm--line-height: 1.25rem;
+
+  /* ---------- Forma ---------- */
+  --radius-container-sm: 0.5rem; /*   Superficies/Contenedor sm 8 */
+  --radius-container-md: 1rem; /*    Superficies/Contenedor md 16 */
+  --radius-container-lg: 1.5rem; /*  24: usado en cards de beneficios, sin token en Figma */
+  --radius-full: 9999px; /*          Redondo/Circular */
+
+  /* Espaciado: Figma usa Padding/* y Gap/* sobre la misma escala de 4 px.
+     Se usa la escala numérica de Tailwind (--spacing: 4px), ver README.
+     Padding xs 4=1 · sm 8=2 · md 16=4 · lg 24=6 · xl 40=10 · 2xl 48=12 · 3xl 64=16 */
+  --spacing: 0.25rem;
+
+  /* ---------- Layout ---------- */
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem; /*  768 */
+  --breakpoint-lg: 64rem; /*  1024 */
+  --breakpoint-xl: 80rem; /*  1280 */
+  --container-content: 76rem; /* 1216: ancho de contenido del Figma (1360 − 2×72) */
+
+  --shadow-drawer: -16px 0 48px rgb(20 38 64 / 0.18);
+  --shadow-raised: 0 12px 32px -12px rgb(20 38 64 / 0.28);
+
+  /* ---------- Motion ----------
+     No existen en el Figma. Solo los usa el modo `motion` (variante B). */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-emphasized: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-spring: cubic-bezier(0.34, 1.46, 0.44, 1);
+  --motion-duration-fast: 500ms; /* mínimo de cualquier animación de motion */
+  --motion-duration-base: 520ms;
+  --motion-duration-slow: 820ms;
+  --motion-duration-gentle: 800ms;
+  --ease-gentle: cubic-bezier(0.45, 0, 0.2, 1);
+  --motion-stagger: 70ms;
+  --motion-distance: 32px;
+}

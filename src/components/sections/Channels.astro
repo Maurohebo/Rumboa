@@ -1,0 +1,74 @@
+---
+/**
+ * Canales de atención: banner de la app + 3 cards de contacto.
+ * Las cards van en una grilla que pasa a 1 columna en mobile: nunca piden
+ * más ancho que la pantalla (incidencia 1 de la landing publicada).
+ */
+import { Image } from "astro:assets";
+import Card from "@/components/ui/Card.astro";
+import Button from "@/components/ui/Button.astro";
+import CtaButton from "./CtaButton.astro";
+import type { LandingContent } from "@/content/types";
+import { surfaceAttrs, type Surface } from "@/lib/surface";
+import { reveal, words, parallax } from "@/lib/motion";
+
+
+interface Props {
+  content: LandingContent["channels"];
+  motion?: boolean;
+  /** Fondo de la sección. Por defecto oscuro, como en el Figma. */
+  surface?: Surface;
+}
+
+const { content, motion = false, surface = "brand" } = Astro.props;
+const { class: surfaceClass, ...surfaceData } = surfaceAttrs(surface);
+---
+
+<section {...surfaceData} class:list={[surfaceClass, "py-12"]} aria-labelledby="canales-title">
+  <div class="shell flex flex-col gap-12">
+    <div class="grid items-center gap-8 md:grid-cols-2 lg:gap-10">
+      <div class="flex flex-col items-start gap-6">
+        <h2 id="canales-title" class="text-h3 text-balance" {...words(motion)}>{content.title}</h2>
+        <div {...reveal(motion, "up", 4)}><CtaButton cta={content.cta} section="channels" motion={motion} /></div>
+      </div>
+      <div class="overflow-hidden rounded-container-md" {...reveal(motion, "scale", 1)}>
+        <Image
+          {...parallax(motion, 20)}
+          src={content.image}
+          alt={content.imageAlt}
+          widths={[400, 600, 900, 1196]}
+          quality={70}
+          sizes="(min-width: 1280px) 598px, (min-width: 768px) 50vw, 100vw"
+          loading="lazy"
+          class:list={["aspect-[4/3] w-full object-cover lg:aspect-[598/272]", motion && "scale-110"]}
+        />
+      </div>
+    </div>
+
+    <ul class="grid gap-6 md:grid-cols-3 lg:gap-8" aria-label="Canales de atención">
+      {
+        content.items.map((item, index) => (
+          <li class="min-w-0">
+            <Card variant="contact" icon={item.icon} eyebrow={item.eyebrow} title={item.title} body={item.body} motion={motion} motionIndex={index} clickable={content.clickableCards}>
+              <Button
+                slot="actions"
+                variant="outline"
+                size="md"
+                fullWidth
+                motion={motion}
+                stretched={content.clickableCards}
+                class={content.clickableCards ? "group-hover/card:bg-action-secondary! group-hover/card:text-text-inverse! transition-colors duration-500" : undefined}
+                href={item.cta.href}
+                data-track="channel_click"
+                data-channel={item.channel}
+                data-cta-id={item.cta.id}
+              >
+                {item.cta.label}
+              </Button>
+            </Card>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

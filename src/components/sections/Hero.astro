@@ -1,0 +1,141 @@
+---
+/**
+ * Hero sobre superficie de marca. En desktop la foto toca el borde derecho
+ * de la ventana (como en el Figma) y el texto se alinea con el resto del
+ * contenido gracias a `pl-page`. La foto es el LCP: carga con prioridad y
+ * no entra con animación, para no retrasar la métrica.
+ *
+ * `content.clickable` (variante B): toda la sección abre la cotización. El
+ * botón estira su área de clic a la sección (para teclado y lectores sigue
+ * siendo un solo botón; ese botón nunca lleva transform, porque lo volvería
+ * contenedor de su propia capa de clic y la encogería). Al pasar el mouse:
+ *   - sin motion: el botón cambia de tono, la flecha avanza, la barra coral
+ *     crece y la foto se acerca;
+ *   - con motion: además, el coral cubre la sección (barrido o fundido,
+ *     según `hoverFill`), y textos y botón pasan a navy para seguir
+ *     contrastando (navy sobre coral ≈ 7:1).
+ */
+import { Image } from "astro:assets";
+import CtaButton from "./CtaButton.astro";
+import { reveal, words } from "@/lib/motion";
+import type { HeroContent } from "@/content/types";
+
+interface Props {
+  content: HeroContent;
+  motion?: boolean;
+}
+
+const { content, motion = false } = Astro.props;
+const clickable = content.clickable ?? false;
+const flood = clickable && motion;
+const fullBleed = content.fullBleed ?? false;
+
+// Título en dos grosores (B): lo que va antes de `emphasis` en regular y
+// `emphasis` en negrita, cada uno en su línea. Sin `emphasis`, título normal.
+const lead = content.emphasis ? content.title.replace(content.emphasis, "").trim() : content.title;
+// Dentro de la línea en negrita, la parte que se subraya a mano al hover (el precio).
+const [preMark, postMark] =
+  content.emphasis && content.underline ? content.emphasis.split(content.underline) : [content.emphasis ?? "", ""];
+---
+
+<section
+  data-surface="brand"
+  data-flood-host={flood ? "" : undefined}
+  class:list={[
+    "bg-surface-brand text-text-inverse",
+    clickable && "group/section relative cursor-pointer",
+    flood && "isolate overflow-hidden transition-colors duration-500 ease-gentle hero-self:text-text-primary hero-self:delay-300",
+  ]}
+  aria-labelledby="hero-title"
+>
+  {flood && <span data-flood={content.hoverFill ?? "bar"} aria-hidden="true" class="-z-10"></span>}
+  <div class:list={["flex flex-col gap-8 pt-10 lg:grid lg:grid-cols-2 lg:gap-10 lg:pl-page xl:grid-cols-[640px_1fr]", fullBleed ? "lg:items-stretch lg:py-0" : "lg:items-center lg:py-14"]}>
+    <div class:list={["shell flex flex-col items-start gap-6 lg:max-w-none lg:px-0", fullBleed && "lg:justify-center lg:py-12"]}>
+      <h1 id="hero-title" class="text-hero" {...words(motion)}>
+        {
+          content.emphasis ? (
+            <>
+              <span class="block font-normal">{lead}</span>{" "}
+              <span class="block">
+                {
+                  content.underline ? (
+                    <>
+                      {preMark}
+                      <span class="relative inline-block whitespace-nowrap">
+                        {content.underline}
+                        {/* Trazo a mano bajo el precio: se dibuja de izquierda a
+                            derecha al hacer hover, a mitad del reloj de arena. */}
+                        <svg
+                          data-underline-stroke
+                          aria-hidden="true"
+                          viewBox="0 0 220 20"
+                          preserveAspectRatio="none"
+                          class="pointer-events-none absolute -bottom-[0.12em] -left-[2%] h-[0.3em] w-[104%] overflow-visible text-text-inverse"
+                        >
+                          <path d="M4 11 Q 110 5, 216 10" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" />
+                        </svg>
+                      </span>
+                      {postMark}
+                    </>
+                  ) : (
+                    content.emphasis
+                  )
+                }
+              </span>
+            </>
+          ) : (
+            content.title
+          )
+        }
+      </h1>
+      <p class="text-body-md" {...reveal(motion, "up", 3)}>{content.body}</p>
+      <div {...reveal(motion, "up", 5)}>
+        <CtaButton
+          cta={content.cta}
+          section="hero"
+          motion={motion}
+          stretched={clickable}
+          class={
+            clickable
+              ? flood
+                ? "transition-[background-color,color,box-shadow] duration-500 ease-gentle hero-on:bg-brand-primary! hero-on:text-text-inverse! hero-on:shadow-raised"
+                : "hero-on:bg-action-primary-hover hero-on:shadow-raised"
+              : undefined
+          }
+        />
+      </div>
+    </div>
+    <div class:list={["overflow-hidden", fullBleed && "lg:relative", flood && !fullBleed && "transition-[border-radius] duration-700 ease-emphasized lg:hero-on:rounded-l-container-md"]}>
+      <Image
+        src={content.image}
+        alt={content.imageAlt}
+        widths={[414, 640, 828, 1216]}
+        quality={72}
+        sizes="(min-width: 1280px) 608px, (min-width: 1024px) 50vw, 100vw"
+        loading="eager"
+        fetchpriority="high"
+        class:list={[
+          fullBleed ? "aspect-[16/10] w-full object-cover md:aspect-[21/9]" : "aspect-[4/3] w-full object-cover md:aspect-[16/9]",
+          // A ras: la foto no impone su alto; lo define el texto y la foto lo cubre.
+          fullBleed ? "lg:absolute lg:inset-0 lg:h-full lg:aspect-auto" : "lg:aspect-[608/368]",
+          clickable && "transition-transform duration-800 ease-gentle hero-on:scale-[1.08]",
+        ]}
+      />
+    </div>
+  </div>
+</section>
+
+<script>
+  // Mientras el drawer abierto desde el hero siga abierto, el hero mantiene
+  // su estado activo (franja, colores, reloj, trazo). Al cerrarlo vuelve a
+  // depender solo del mouse.
+  document.querySelectorAll<HTMLElement>("section.group\\/section").forEach((hero) => {
+    document.querySelectorAll<HTMLDialogElement>("dialog[data-drawer]").forEach((dialog) => {
+      dialog.addEventListener("drawer:open", (event) => {
+        const trigger = (event as CustomEvent).detail?.trigger as HTMLElement | undefined;
+        if (trigger && hero.contains(trigger)) hero.setAttribute("data-engaged", "");
+      });
+      dialog.addEventListener("close", () => hero.removeAttribute("data-engaged"));
+    });
+  });
+</script>

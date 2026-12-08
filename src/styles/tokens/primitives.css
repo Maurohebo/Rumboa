@@ -1,0 +1,37 @@
+/* ==========================================================================
+   Capa 1 · Primitivos
+   Valores crudos, sin significado de uso. Ningún componente los lee directo:
+   solo la capa semántica (semantic.css) apunta a ellos.
+   Los hex salen de las variables del Figma (todas son semánticas allá; aquí
+   se agrupan por tono para no repetir valores).
+   ========================================================================== */
+
+:root {
+  /* Azul marino (marca) */
+  --prim-navy-950: #142640; /* brand/primary, text/primary, surface/brand, action/on-primary */
+  --prim-navy-800: #24456b; /* action/secondary, border/interactive */
+  --prim-navy-700: #365c91; /* icon/default */
+  --prim-navy-50: #edf2fa; /*  surface/icon */
+
+  /* Pizarra (neutros con tinte azul) */
+  --prim-slate-700: #33445c; /* text/body */
+  --prim-slate-600: #526078; /* text/secondary */
+  --prim-slate-500: #707d91; /* state/disabled-foreground */
+  --prim-slate-300: #cbd3e0; /* border/default */
+  --prim-slate-100: #ebeff5; /* state/disabled-surface */
+  --prim-white: #ffffff;
+
+  /* Coral (acción) */
+  --prim-coral-400: #ff8c70; /* action/primary */
+  --prim-coral-500: #ff7452; /* hover: no existe en Figma, propuesto */
+  --prim-coral-600: #f25f3c; /* pressed: no existe en Figma, propuesto */
+
+  /* Estados de formulario: no existen en Figma, propuestos con contraste AA */
+  --prim-red-700: #b42318;
+  --prim-red-50: #fef3f2;
+  --prim-green-700: #1e7b47;
+  --prim-green-50: #ecfdf3;
+
+  /* Tipografía */
+  --prim-font-bolivar: "Bolivar", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}

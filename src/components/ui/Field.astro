@@ -1,0 +1,44 @@
+---
+/**
+ * Campo de formulario con label visible, ayuda y error enlazados por
+ * aria-describedby. El error se pinta desde el script de LeadForm y se
+ * anuncia porque el mensaje vive en una región aria-live.
+ */
+import type { FieldDefinition } from "@/lib/form-fields";
+import Icon from "./Icon.astro";
+
+interface Props {
+  field: FieldDefinition;
+  /** Prefijo para que los ids no choquen si hay dos formularios en la página. */
+  idPrefix: string;
+}
+
+const { field, idPrefix } = Astro.props;
+const id = `${idPrefix}-${field.id}`;
+const hintId = field.hint ? `${id}-hint` : undefined;
+const errorId = `${id}-error`;
+---
+
+<div class="flex flex-col gap-1" data-field>
+  <label for={id} class="text-body-sm font-bold text-text-primary">{field.label}</label>
+  <input
+    id={id}
+    name={field.id}
+    type={field.type}
+    placeholder={field.placeholder}
+    autocomplete={field.autocomplete}
+    inputmode={field.inputmode}
+    pattern={"pattern" in field ? field.pattern : undefined}
+    maxlength={"maxlength" in field ? field.maxlength : undefined}
+    required
+    aria-describedby={[hintId, errorId].filter(Boolean).join(" ")}
+    data-error-message={field.error}
+    data-transform={"transform" in field ? field.transform : undefined}
+    class="h-12 w-full rounded-container-sm border border-border-default bg-surface-default px-3 text-body-sm text-text-primary placeholder:text-text-secondary transition-colors hover:border-text-secondary focus:border-border-interactive focus-visible:outline-2 focus-visible:outline-offset-0 aria-invalid:border-feedback-error"
+  />
+  {field.hint && <p id={hintId} class="text-label-sm text-text-secondary">{field.hint}</p>}
+  <p id={errorId} class="hidden items-center gap-1 text-label-sm text-feedback-error" aria-live="polite" data-field-error>
+    <Icon name="circle-alert" size={14} />
+    <span></span>
+  </p>
+</div>

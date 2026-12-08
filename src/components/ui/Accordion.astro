@@ -1,0 +1,68 @@
+---
+/**
+ * Acordeón de preguntas frecuentes sobre <details>/<summary> nativos.
+ * El navegador ya resuelve teclado (Tab + Enter/Espacio), foco y el estado
+ * expandido para lectores de pantalla: cero JavaScript para abrir y cerrar.
+ * Corrige la incidencia 2 de la landing publicada (no abría con teclado).
+ *
+ * `name` agrupa los ítems: abrir uno cierra el anterior (acordeón exclusivo).
+ * El único script es opcional: avisa a la medición qué pregunta se abrió.
+ */
+interface Item {
+  question: string;
+  answer: string;
+}
+
+interface Props {
+  items: Item[];
+  name: string;
+}
+
+const { items, name } = Astro.props;
+---
+
+<div class="flex flex-col rounded-container-sm bg-surface-default p-4 max-lg:-mx-4 max-lg:px-0" data-accordion={name}>
+  {
+    items.map((item, index) => (
+      <details name={name} class="group" data-track-faq={index + 1}>
+        <summary class="flex cursor-pointer list-none items-center gap-2 rounded-container-sm py-2 pr-1 pl-4 text-body-sm text-text-primary transition-colors hover:bg-surface-muted group-open:bg-surface-muted [&::-webkit-details-marker]:hidden">
+          <span class="flex-1">{item.question}</span>
+          <span
+            class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-muted transition-transform duration-200 group-open:rotate-180 group-open:bg-surface-default"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
+        </summary>
+        <p class="px-4 pt-2 pb-4 text-body-sm text-text-body">{item.answer}</p>
+      </details>
+    ))
+  }
+</div>
+
+<style>
+  /* Divisor entre preguntas (Divisor md del Figma), menos en la última. */
+  details:not(:last-child) {
+    border-bottom: 1px solid var(--color-border-default);
+    padding-bottom: 0.25rem;
+    margin-bottom: 0.25rem;
+  }
+  /* Apertura animada donde el navegador lo soporta. */
+  @supports (interpolate-size: allow-keywords) {
+    details {
+      interpolate-size: allow-keywords;
+    }
+    details::details-content {
+      block-size: 0;
+      overflow: hidden;
+      transition:
+        block-size 0.2s ease,
+        content-visibility 0.2s allow-discrete;
+    }
+    details[open]::details-content {
+      block-size: auto;
+    }
+  }
+</style>

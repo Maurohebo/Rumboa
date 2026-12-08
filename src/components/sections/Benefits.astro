@@ -1,0 +1,35 @@
+---
+/** Beneficios: 3 cards con icono. */
+import Card from "@/components/ui/Card.astro";
+import type { LandingContent } from "@/content/types";
+import { reveal, words, parallax } from "@/lib/motion";
+
+
+interface Props {
+  content: LandingContent["benefits"];
+  motion?: boolean;
+}
+
+const { content, motion = false } = Astro.props;
+// Con motion, la sección espera a que termine la entrada del hero (~1,2 s)
+// cuando va justo debajo de él (B). Primero el título y después las cards.
+const delay = 1100;
+---
+
+<section class="py-10" aria-labelledby="beneficios-title">
+  <div class="shell flex flex-col gap-8 md:gap-10">
+    <h2 id="beneficios-title" class="text-h3 text-text-primary" {...reveal(motion)} style={motion ? `--reveal-delay:${delay}ms` : undefined}>{content.title}</h2>
+    {/* Con motion, las cards salen en abanico desde detrás de la primera
+        (ver «stack» en Motion.astro), con un retraso para que primero se
+        vea el hero. */}
+    <ul class="grid gap-4 md:grid-cols-3" {...reveal(motion, "stack")} style={motion ? `--stack-delay:${delay + 150}ms` : undefined}>
+      {
+        content.items.map((item, index) => (
+          <li class="relative" style={`--i:${index}`}>
+            <Card variant="icon" icon={item.icon} title={item.title} body={item.body} />
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

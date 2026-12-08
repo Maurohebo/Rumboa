@@ -1,0 +1,430 @@
+---
+/**
+ * Motor de motion. Solo se incluye en páginas con `motion: true` (variante B):
+ * la variante A no carga ni una línea de este CSS/JS.
+ *
+ * Lo que anima lo declaran los componentes con atributos (ver lib/motion.ts):
+ *   data-reveal="up|fade|scale|blur"  entra al aparecer en pantalla; --i escalona
+ *   data-words                        el texto sube palabra por palabra
+ *   data-parallax="24"                se desplaza ±24 px mientras su sección cruza
+ *   data-motion-hover="button|icon"   reacción al pasar el mouse (solo clicables)
+ *   data-flood-host / data-flood="bar|fade"  el coral cubre la sección al hover
+ *   dialog[data-drawer]               cortina en capas y formulario en cascada
+ *
+ * Accesibilidad: sin JS o con prefers-reduced-motion todo queda quieto y
+ * visible, porque lo que oculta el CSS depende de html[data-motion], que solo
+ * pone este script cuando el usuario no pidió reducir movimiento.
+ * Basado en el motor «Movimiento» de Landings-Design-System, simplificado.
+ */
+---
+
+<script is:inline>
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.documentElement.dataset.motion = "true";
+  }
+</script>
+
+<style is:global>
+  /* ---- Entrada al aparecer ---- */
+  html[data-motion] [data-reveal] {
+    opacity: 0;
+  }
+  html[data-motion] [data-reveal="up"] {
+    transform: translateY(var(--motion-distance));
+  }
+  html[data-motion] [data-reveal="scale"] {
+    transform: scale(0.94);
+  }
+  html[data-motion] [data-reveal="blur"] {
+    transform: translateY(calc(var(--motion-distance) * 0.75));
+    filter: blur(10px);
+  }
+  html[data-motion] [data-reveal][data-revealed] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    /* Incluye translate, sombra y borde para que el hover de las cards
+       clicables (que usan esas propiedades) siga siendo suave. */
+    transition:
+      opacity var(--motion-duration-base) var(--ease-standard),
+      transform var(--motion-duration-slow) var(--ease-emphasized),
+      filter var(--motion-duration-slow) var(--ease-emphasized),
+      translate var(--motion-duration-fast) var(--ease-gentle),
+      box-shadow var(--motion-duration-fast) var(--ease-gentle),
+      border-color var(--motion-duration-fast) var(--ease-gentle);
+    transition-delay: calc(var(--reveal-delay, 0ms) + var(--i, 0) * var(--motion-stagger));
+  }
+  /* Terminada la entrada, el escalonado no debe retrasar el hover. */
+  html[data-motion] [data-reveal][data-reveal-done] {
+    transition-delay: 0s;
+  }
+
+  /* ---- Abanico («stack») ----
+     1. Las cards aparecen como una pila: la primera al frente y las demás
+        detrás, cada una más pequeña y asomando 14 px por la derecha. La pila
+        entera hace fade como una sola capa (opacity en el contenedor), así
+        no se transparentan las cards de atrás.
+     2. Luego se reparten de izquierda a derecha hasta su lugar.
+     --stack-delay retrasa todo (lo fija la sección; en B espera al hero). */
+  html[data-motion] [data-reveal="stack"] {
+    --stack-ease: cubic-bezier(0.33, 1, 0.68, 1);
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  html[data-motion] [data-reveal="stack"] > * {
+    z-index: calc(10 - var(--i, 0));
+  }
+  @media (width >= 48rem) {
+    /* translate y scale van por separado para animarlos con curvas
+       distintas: la card se desplaza rápido al inicio, pero crece de forma
+       pareja durante todo el recorrido (no de golpe). */
+    html[data-motion] [data-reveal="stack"] > * {
+      transform-origin: right center;
+      translate: calc(var(--i, 0) * (-100% - 1rem) + var(--i, 0) * 18px) 0;
+      scale: calc(1 - var(--i, 0) * 0.12);
+    }
+  }
+  html[data-motion] [data-reveal="stack"][data-revealed] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.5s var(--ease-standard) var(--stack-delay, 0ms),
+      transform 0.7s var(--stack-ease) var(--stack-delay, 0ms);
+  }
+  html[data-motion] [data-reveal="stack"][data-revealed] > * {
+    translate: 0 0;
+    scale: 1;
+    /* El abanico arranca mientras la pila todavía termina de aparecer:
+       todo se encadena sin pausas. */
+    transition:
+      translate 1s var(--stack-ease) calc(var(--stack-delay, 0ms) + 250ms + var(--i, 0) * 90ms),
+      scale 1.1s cubic-bezier(0.45, 0, 0.25, 1) calc(var(--stack-delay, 0ms) + 250ms + var(--i, 0) * 90ms);
+  }
+  /* El icono rebota cuando su card ya llegó. */
+  html[data-motion] [data-reveal="stack"][data-revealed] [data-motion-icon] {
+    transition-delay: calc(var(--stack-delay, 0ms) + 800ms + var(--i, 0) * 90ms);
+  }
+
+  /* ---- Palabra por palabra ---- */
+  [data-words] .mw {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    padding-bottom: 0.08em;
+    margin-bottom: -0.08em;
+  }
+  [data-words] .mw > i {
+    display: inline-block;
+    font-style: normal;
+  }
+  html[data-motion] [data-words][data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+  html[data-motion] [data-words] .mw > i {
+    transform: translateY(110%);
+    transition: transform var(--motion-duration-slow) var(--ease-emphasized);
+    transition-delay: calc(var(--w) * 60ms);
+  }
+  html[data-motion] [data-words][data-revealed] .mw > i {
+    transform: none;
+  }
+  /* El recorte solo hace falta mientras las palabras suben. Después (o sin
+     motion) se quita, para que nada dentro del título —como el trazo que
+     señala el precio— quede cortado. */
+  html:not([data-motion]) [data-words] .mw,
+  [data-words][data-words-done] .mw {
+    overflow: visible;
+  }
+
+  /* ---- Hover: botones ----
+     Crece un poco y aparece una flecha que abre espacio al lado del texto. */
+  html[data-motion] [data-motion-hover="button"] {
+    gap: 0;
+    transition:
+      transform 0.5s var(--ease-spring),
+      gap 0.5s var(--ease-emphasized),
+      background-color var(--motion-duration-fast) var(--ease-standard);
+  }
+  html[data-motion] [data-motion-hover="button"] [data-motion-arrow] {
+    display: inline-flex;
+    width: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition:
+      width 0.5s var(--ease-emphasized),
+      opacity 0.5s var(--ease-standard);
+  }
+  html[data-motion] [data-motion-hover="button"]:hover:not(:disabled) {
+    gap: 0.5rem;
+    transform: scale(1.03);
+  }
+  html[data-motion] [data-motion-hover="button"]:hover:not(:disabled) [data-motion-arrow] {
+    width: 18px;
+    opacity: 1;
+  }
+  html[data-motion] [data-motion-hover="button"]:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  [data-motion-arrow] {
+    display: none;
+  }
+
+  /* ---- Entrada de cards con icono ----
+     Las cards no son clicables, así que no reaccionan al hover (evita dead
+     clicks). Solo entran: la card sube y, un instante después, su icono
+     aparece con un rebote. */
+  html[data-motion] [data-reveal] [data-motion-icon] {
+    transform: scale(0) rotate(-30deg);
+  }
+  html[data-motion] [data-revealed] [data-motion-icon] {
+    transform: none;
+    transition: transform 0.7s var(--ease-spring);
+    transition-delay: calc(var(--i, 0) * var(--motion-stagger) + 280ms);
+  }
+
+  /* ---- Hover: botones de icono (flechas del carrusel) ---- */
+  html[data-motion] [data-motion-hover="icon"] {
+    transition:
+      transform 0.5s var(--ease-spring),
+      background-color var(--motion-duration-fast) var(--ease-standard);
+  }
+  html[data-motion] [data-motion-hover="icon"]:hover:not(:disabled) {
+    transform: scale(1.08);
+  }
+  html[data-motion] [data-motion-hover="icon"]:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+
+  /* ---- Drawer: cortina en capas ----
+     Navy, coral y blanco entran escalonados (0/70/140 ms) y el contenido
+     aparece al final. */
+  html[data-motion] dialog[data-drawer] {
+    /* Sin rebote: con rebote las capas se pasaban de su sitio y dejaban
+       ver un salto en el borde derecho de la pantalla. */
+    --curtain: cubic-bezier(0.22, 1, 0.36, 1);
+    background: transparent;
+    overflow: hidden;
+    box-shadow: none;
+    /* El panel no se desliza: lo hacen sus capas. Al cerrar, el diálogo
+       sigue visible 0,75 s para que las capas salgan por donde entraron. */
+    translate: 0 0;
+    transition:
+      overlay 0.75s allow-discrete,
+      display 0.75s allow-discrete;
+  }
+  html[data-motion] dialog[data-drawer]::backdrop {
+    transition:
+      opacity 0.5s var(--ease-standard) 0.2s,
+      overlay 0.75s allow-discrete,
+      display 0.75s allow-discrete;
+  }
+  [data-curtain] {
+    display: none;
+  }
+  html[data-motion] dialog[data-drawer] [data-curtain] {
+    display: block;
+    position: absolute;
+    inset: 0;
+    translate: 100% 0;
+    transition: translate 0.7s var(--curtain);
+  }
+  html[data-motion] dialog[data-drawer][open] [data-curtain] {
+    translate: 0 0;
+  }
+  @starting-style {
+    html[data-motion] dialog[data-drawer][open] [data-curtain] {
+      translate: 100% 0;
+    }
+  }
+  html[data-motion] dialog[data-drawer] [data-curtain="1"] { background: var(--color-brand-primary); transition-delay: 140ms; }
+  html[data-motion] dialog[data-drawer] [data-curtain="2"] { background: var(--color-action-primary); transition-delay: 70ms; }
+  html[data-motion] dialog[data-drawer] [data-curtain="3"] { background: var(--color-surface-default); box-shadow: var(--shadow-drawer); }
+  /* Al abrir entran navy, coral, blanco (0/70/140 ms); al cerrar salen al
+     revés, blanco primero, hacia la derecha: por donde llegaron. */
+  html[data-motion] dialog[data-drawer][open] [data-curtain="1"] { transition-delay: 0ms; }
+  html[data-motion] dialog[data-drawer][open] [data-curtain="2"] { transition-delay: 70ms; }
+  html[data-motion] dialog[data-drawer][open] [data-curtain="3"] { transition-delay: 140ms; }
+  /* El contenido se va primero (rápido) al cerrar y entra al final al abrir. */
+  html[data-motion] dialog[data-drawer] [data-drawer-body] {
+    position: relative;
+    opacity: 0;
+    translate: 20px 0;
+    transition:
+      opacity 0.2s var(--ease-standard),
+      translate 0.2s var(--ease-standard);
+  }
+  html[data-motion] dialog[data-drawer][open] [data-drawer-body] {
+    opacity: 1;
+    translate: 0 0;
+    transition:
+      opacity 0.5s var(--ease-standard) 0.46s,
+      translate 0.5s var(--ease-emphasized) 0.46s;
+  }
+  @starting-style {
+    html[data-motion] dialog[data-drawer][open] [data-drawer-body] {
+      opacity: 0;
+      translate: 20px 0;
+    }
+  }
+  /* Campos del formulario en cascada al abrir. */
+  html[data-motion] dialog[data-drawer] [data-lead-form] > * {
+    transition:
+      opacity 0.5s var(--ease-standard),
+      translate 0.5s var(--ease-emphasized);
+    transition-delay: calc(var(--f, 0) * 50ms);
+  }
+  /* El paso 1 espera a que termine la cortina; el paso 2 entra de inmediato. */
+  html[data-motion] dialog[data-drawer] [data-lead-form][data-step="1"] > * {
+    transition-delay: calc(0.5s + var(--f, 0) * 50ms);
+  }
+  @starting-style {
+    html[data-motion] dialog[data-drawer][open] [data-lead-form] > * {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+  /* Check de éxito que se dibuja. */
+  html[data-motion] [data-lead-success]:not(.hidden) [data-success-icon] path,
+  html[data-motion] [data-lead-success]:not(.hidden) [data-success-icon] circle {
+    stroke-dasharray: 70;
+    animation: motion-draw 0.9s var(--ease-emphasized) both;
+  }
+  html[data-motion] [data-lead-success]:not(.hidden) [data-success-icon] path {
+    animation-delay: 0.35s;
+  }
+  @keyframes motion-draw {
+    from {
+      stroke-dashoffset: 70;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  /* ---- Hero clicable: el coral cubre la sección ----
+     bar:  franja que barre de derecha a izquierda, desde detrás de la foto.
+     fade: el color aparece con un fundido. */
+  [data-flood] {
+    display: none;
+  }
+  html[data-motion] [data-flood] {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: var(--color-action-primary);
+    pointer-events: none;
+    transition:
+      transform var(--motion-duration-gentle) var(--ease-gentle),
+      opacity var(--motion-duration-gentle) var(--ease-gentle);
+  }
+  html[data-motion] [data-flood="bar"] {
+    transform: scaleX(0);
+    /* Barre de derecha a izquierda: sale de detrás de la foto hacia el texto. */
+    transform-origin: right center;
+  }
+  html[data-motion] [data-flood="fade"] {
+    opacity: 0;
+  }
+  html[data-motion] [data-flood-host]:is(:hover, [data-engaged]) [data-flood="bar"] {
+    transform: scaleX(1);
+  }
+  html[data-motion] [data-flood-host]:is(:hover, [data-engaged]) [data-flood="fade"] {
+    opacity: 1;
+  }
+
+  /* ---- Parallax ---- */
+  html[data-motion] [data-parallax] {
+    will-change: transform;
+  }
+</style>
+
+<script>
+  const root = document.documentElement;
+  const on = root.dataset.motion === "true";
+  const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+  // Palabras: se parten siempre (sin motion el texto se ve igual). Un
+  // elemento dentro del título (p. ej. el precio destacado) entra como una
+  // sola «palabra» y conserva su marcado.
+  document.querySelectorAll<HTMLElement>("[data-words]").forEach((el) => {
+    el.setAttribute("aria-label", (el.textContent ?? "").replace(/\s+/g, " ").trim());
+    const units: (string | Element)[] = [];
+    [...el.childNodes].forEach((node) => {
+      if (node.nodeType === Node.TEXT_NODE) units.push(...(node.textContent ?? "").split(/\s+/).filter(Boolean));
+      else if (node instanceof Element) units.push(node);
+    });
+    el.textContent = "";
+    units.forEach((unit, i) => {
+      const box = document.createElement("span");
+      box.className = "mw";
+      box.setAttribute("aria-hidden", "true");
+      box.style.setProperty("--w", String(i));
+      const inner = document.createElement("i");
+      if (typeof unit === "string") inner.textContent = unit;
+      else inner.append(unit);
+      box.append(inner);
+      el.append(box);
+      if (i < units.length - 1) el.append(" ");
+    });
+  });
+
+  // Índice de cada bloque del formulario para la cascada al abrir el drawer.
+  document.querySelectorAll<HTMLElement>("[data-lead-form]").forEach((form) => {
+    [...form.children].forEach((child, i) => (child as HTMLElement).style.setProperty("--f", String(i)));
+  });
+
+  const items = [...document.querySelectorAll<HTMLElement>("[data-reveal]")];
+  const show = (el: Element) => {
+    el.setAttribute("data-revealed", "");
+    const index = Number(getComputedStyle(el).getPropertyValue("--i")) || 0;
+    window.setTimeout(() => el.setAttribute("data-reveal-done", ""), index * 70 + 900);
+    // Títulos por palabras: al terminar de entrar, se quita el recorte.
+    if (el.hasAttribute("data-words")) {
+      const count = el.querySelectorAll(".mw").length;
+      window.setTimeout(() => el.setAttribute("data-words-done", ""), count * 60 + 900);
+    }
+  };
+
+  if (!on || !("IntersectionObserver" in window)) {
+    items.forEach(show);
+  } else {
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          show(entry.target);
+          io.unobserve(entry.target);
+        }),
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
+    );
+    items.forEach((el) => io.observe(el));
+
+    const layers = [...document.querySelectorAll<HTMLElement>("[data-parallax]")].map((el) => ({
+      el,
+      host: (el.closest("section") ?? el.parentElement) as HTMLElement,
+      distance: Number(el.dataset.parallax) || 0,
+    }));
+    let queued = false;
+    const frame = () => {
+      queued = false;
+      const vh = window.innerHeight;
+      layers.forEach(({ el, host, distance }) => {
+        const r = host.getBoundingClientRect();
+        if (r.top > vh || r.bottom < 0) return;
+        const k = clamp((vh - r.top) / (vh + r.height), 0, 1) - 0.5;
+        el.style.transform = `translate3d(0, ${(k * distance * 2).toFixed(1)}px, 0)`;
+      });
+    };
+    const request = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(frame);
+    };
+    if (layers.length) {
+      window.addEventListener("scroll", request, { passive: true });
+      window.addEventListener("resize", request, { passive: true });
+      request();
+    }
+  }
+</script>

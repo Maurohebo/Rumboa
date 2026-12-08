@@ -1,0 +1,25 @@
+/* Webfont Bolívar (la del Figma), alojada en el propio sitio.
+   La URL pública de segurosbolivar.com rechaza peticiones de otros dominios
+   (403/404), así que se sirve desde /fonts. Cada archivo es un subset latino
+   en woff2 (~19 KB) y solo van los 3 pesos que usa la landing. */
+@font-face {
+  font-family: "Bolivar";
+  src: url("/fonts/bolivar-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bolivar";
+  src: url("/fonts/bolivar-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bolivar";
+  src: url("/fonts/bolivar-extrabold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
